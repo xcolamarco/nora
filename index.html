@@ -1,0 +1,985 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Nora Complete</title>
+<meta name="claude:search" content="A clickable prototype of Nora, a note-taking assistant for financial advisors. Advisors set up a meeting, capture notes by typing or dictation, review a structured report draft field by field, and approve it. Includes voice profile registration that separates advisor and client speech, a branch manager status dashboard and analytics, in a blue workspace layout with a left navigation rail.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: workspace shell — blue left rail grouped by role, top bar with role switcher, content column; rail becomes a scrolling strip on phones */
+:root{
+  --bg:#f2f5fa; --surface:#ffffff; --sunk:#e6ecf5; --line:#d2dbe8;
+  --fg:#14223a; --muted:#56657d; --accent:#3566ae; --accent-ink:#ffffff; --accent-soft:#dde7f6;
+  --warn:#9a5b00; --warn-soft:#fbefd9; --ok:#1f7a3d; --ok-soft:#ddf1e3; --info:#6a4fa3; --info-soft:#ece6f7;
+  --rail:#2d5a9e; --rail-fg:#dbe6f6; --rail-active:#3f70b8; --live:#d23b3b;
+  --f-display:"Sora",system-ui,sans-serif; --f-body:"Public Sans",system-ui,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1420; --surface:#141e2e; --sunk:#1a2638; --line:#29384f;
+  --fg:#e4ebf6; --muted:#97a6bd; --accent:#7fa7e6; --accent-ink:#0b1730; --accent-soft:#1c2f4f;
+  --warn:#f0b65a; --warn-soft:#3a2d16; --ok:#6fcf8e; --ok-soft:#173222; --info:#b9a2ea; --info-soft:#2a2342;
+  --rail:#1b3766; --rail-fg:#c3d3ec; --rail-active:#2a4d86; --live:#ff6b6b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1420; --surface:#141e2e; --sunk:#1a2638; --line:#29384f;
+  --fg:#e4ebf6; --muted:#97a6bd; --accent:#7fa7e6; --accent-ink:#0b1730; --accent-soft:#1c2f4f;
+  --warn:#f0b65a; --warn-soft:#3a2d16; --ok:#6fcf8e; --ok-soft:#173222; --info:#b9a2ea; --info-soft:#2a2342;
+  --rail:#1b3766; --rail-fg:#c3d3ec; --rail-active:#2a4d86; --live:#ff6b6b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.rail{background:var(--rail);color:var(--rail-fg);padding:22px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{font-family:var(--f-display);font-weight:700;font-size:20px;color:#fff;padding:0 10px;letter-spacing:-.01em}
+.brand{display:flex;gap:11px;align-items:center}
+.mark{width:40px;height:40px;flex:none}
+.splash{position:fixed;inset:0;z-index:50;background:var(--rail);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer;animation:splashOut .55s ease 3.1s forwards}
+.splash svg{width:132px;height:132px;animation:tileIn .5s cubic-bezier(.2,.8,.3,1.2) both}
+.splash .sig{stroke-dasharray:1 2;stroke-dashoffset:1.05;animation:write 1.5s cubic-bezier(.6,.05,.35,1) .45s forwards}
+.splash .sw{font-family:var(--f-display);font-weight:700;font-size:40px;color:#fff;letter-spacing:-.01em;line-height:1;opacity:0;animation:rise .6s ease 1.95s forwards}
+.splash .st{font-size:15px;color:var(--rail-fg);opacity:0;animation:rise .6s ease 2.2s forwards}
+.splash .st b{color:#fff}
+@keyframes write{to{stroke-dashoffset:0}}
+@keyframes tileIn{from{opacity:0;transform:scale(.8)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes splashOut{to{opacity:0;visibility:hidden}}
+.splash.gone{display:none}
+@media (prefers-reduced-motion:reduce){.splash{display:none}}
+.brand .case{text-transform:none;letter-spacing:0;font-size:11.5px;opacity:.75;margin-top:4px}
+.brand .tag{text-transform:none!important;letter-spacing:0!important;font-size:11.5px!important;line-height:1.35}.brand .tag b{color:#fff;font-weight:700}
+.brand small{display:block;font-family:var(--f-body);font-weight:500;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--rail-fg);opacity:.85;margin-top:2px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav .grp{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.65;padding:12px 10px 5px}
+.nav a{color:var(--rail-fg);text-decoration:none;padding:8px 10px;border-radius:6px;display:flex;gap:10px;align-items:center;font-weight:500;font-size:14px}
+.nav a .n{font-family:var(--f-mono);font-size:11px;opacity:.7;width:16px}
+.nav a:hover{background:var(--rail-active)}
+.nav a.on{background:var(--rail-active);color:#fff}
+.nav a:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.who{margin-top:auto;font-size:12.5px;padding:12px 10px 0;border-top:1px solid rgba(255,255,255,.18)}
+.who b{color:#fff;display:block;font-weight:600}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:12px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+.crumb{font-size:13px;color:var(--muted)} .crumb b{color:var(--fg)}
+.rolebox{display:flex;align-items:center;gap:10px}
+.rolebox label{margin:0;font-size:12px;color:var(--muted);font-weight:600}
+.rolebox select{width:auto;padding:7px 10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:12px;font-family:var(--f-mono)}
+main{min-width:0;padding-block:24px 60px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+.banner{font-size:12.5px;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:8px 12px;margin-bottom:20px;max-width:1120px}
+.view{max-width:1120px}
+h1{font-family:var(--f-display);font-weight:600;font-size:26px;letter-spacing:-.015em;margin:0 0 4px;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:600;font-size:16px;margin:0 0 12px}
+.lede{color:var(--muted);margin:0 0 20px;max-width:65ch}
+.eyebrow{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g32{grid-template-columns:3fr 2fr}
+.stat .v{font-family:var(--f-display);font-size:27px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat .l{color:var(--muted);font-size:13px}
+.stat .s{color:var(--muted);font-size:11.5px;margin-top:2px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:16px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.btn{font:inherit;font-weight:600;font-size:14px;border-radius:7px;padding:9px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.sm{padding:5px 11px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.qa:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qa{display:block;text-decoration:none;color:var(--fg);background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:14px}
+.qa:hover{border-color:var(--accent)}
+.qa b{display:block;font-size:14px} .qa span{font-size:12.5px;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.mono{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums}
+.sub2{font-size:12px;color:var(--muted)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)} .p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-info{background:var(--info-soft);color:var(--info)} .p-mute{background:var(--sunk);color:var(--muted)} .p-acc{background:var(--accent-soft);color:var(--accent)}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:5px}
+input[type=text],input[type=password],input[type=search],input[type=date],input[type=time],select,textarea{width:100%;font:inherit;font-size:14.5px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:9px 11px}
+textarea{resize:vertical;min-height:90px;line-height:1.55}
+.choice{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:12px;cursor:pointer;font-weight:400}
+.choice:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.choice b{display:block;font-size:14px}
+.choice span{color:var(--muted);font-size:13px}
+.note{font-size:13px;color:var(--muted)}
+.callout{border-radius:8px;padding:12px 14px;font-size:13.5px}
+.c-warn{background:var(--warn-soft);color:var(--warn)}
+.c-ok{background:var(--ok-soft);color:var(--ok)}
+.rec{display:flex;align-items:center;gap:14px;background:var(--sunk);border-radius:10px;padding:14px;flex-wrap:wrap}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--muted);flex:none}
+.rec.live .dot{background:var(--live);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.rec.live .dot{animation:none}}
+.wave{flex:1;display:flex;gap:3px;align-items:center;height:28px;min-width:80px;overflow:hidden}
+.wave i{display:block;width:3px;flex:none;border-radius:2px;background:var(--accent);opacity:.55;height:4px;transition:height .15s}
+.timer{font-family:var(--f-mono);font-size:14px}
+.recstate{font-size:12.5px;color:var(--muted);width:100%}
+.field{border:1px solid var(--line);border-radius:9px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.field.missing{border-color:var(--warn);background:var(--warn-soft)}
+.field .fh{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.field .fh label{margin:0}
+.src{font-size:12px;color:var(--muted)}
+.confirm{display:flex;gap:7px;align-items:center;font-size:13px;font-weight:500;margin:0;cursor:pointer}
+.progress{height:8px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.progress span{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.steps span{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--sunk);color:var(--muted)}
+.steps span.on{background:var(--accent);color:var(--accent-ink)}
+.steps span.done{background:var(--accent-soft);color:var(--accent)}
+dl.report{display:grid;grid-template-columns:210px 1fr;margin:0}
+dl.report dt,dl.report dd{padding:10px 0;border-bottom:1px solid var(--line);margin:0;min-width:0}
+dl.report dt{font-weight:600;font-size:13px;color:var(--muted);padding-right:12px}
+.bar .track{height:10px;background:var(--sunk);border-radius:99px;overflow:hidden;display:flex}
+.bar .track i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.profile{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bigav{width:54px;height:54px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-family:var(--f-display);font-weight:600;font-size:18px}
+.timeline{border-left:2px solid var(--line);margin:6px 0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:16px}
+.ev{position:relative}
+.ev::before{content:"";position:absolute;left:-27px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:3px solid var(--surface)}
+.ulist{margin:0;padding-left:18px;line-height:1.8}
+.capgrid{display:grid;grid-template-columns:3fr 2fr;gap:14px}
+.capcol{min-width:0;display:flex;flex-direction:column;gap:8px}
+.capcol label{margin:0}
+.ptadd{display:flex;gap:6px}
+.ptadd input{min-width:0}
+.points{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto}
+.points li{display:flex;gap:8px;align-items:flex-start;background:var(--sunk);border-radius:7px;padding:7px 9px;font-size:13.5px}
+.points .ts{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);flex:none;margin-top:2px}
+.points .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.points button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:0 2px}
+.points:empty::before{content:"No key points yet.";font-size:13px;color:var(--muted);padding:6px 0}
+.funds{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+.fchip{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:3px 10px;font-weight:600;font-size:12.5px}
+.toast{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px;z-index:20;max-width:calc(100% - 40px)}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .rail{position:static;height:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 10px;gap:10px;overflow:visible}
+  .nav{flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:4px}
+  .nav .grp,.who,.brand .case{display:none}
+  .nav a{white-space:nowrap;font-size:13px;padding:7px 10px}
+  .topbar,main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  main{padding-block:20px 48px}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g2,.g32,.capgrid{grid-template-columns:1fr}
+}
+@media (max-width:520px){.qa-grid{grid-template-columns:1fr} dl.report{grid-template-columns:1fr} dl.report dt{border-bottom:0;padding-bottom:0}}
+</style>
+
+<div class="splash" id="splash" aria-hidden="true">
+  <svg viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="8" fill="#ffffff"/><g transform="translate(4 3.6) scale(.75)"><path class="sig" pathLength="1" d="M5.5 22.5c1.4-2.8 2.6-6.4 3.1-9.6.3 3.1 0 6.5-.4 9.6 1.7-4.7 4.3-8.7 7.2-8.7 2.3 0 2.5 2.7 2.2 5.6-.3 2.7.4 3.8 2.4 3.1 2.9-1 5.3-4.8 7.1-8.9" fill="none" stroke="#2d5a9e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+  <div class="sw">Nora</div>
+  <div class="st"><b>N</b>otes, <b>O</b>rganized, <b>R</b>eviewed, <b>A</b>pproved</div>
+</div>
+<div class="app">
+  <aside class="rail">
+    <div class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#ffffff"/><g transform="translate(4 3.6) scale(.75)"><path d="M5.5 22.5c1.4-2.8 2.6-6.4 3.1-9.6.3 3.1 0 6.5-.4 9.6 1.7-4.7 4.3-8.7 7.2-8.7 2.3 0 2.5 2.7 2.2 5.6-.3 2.7.4 3.8 2.4 3.1 2.9-1 5.3-4.8 7.1-8.9" fill="none" stroke="#2d5a9e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg><div>Nora<small class="tag"><b>N</b>otes, <b>O</b>rganized, <b>R</b>eviewed, <b>A</b>pproved</small><small class="case">Case study · Coast Capital Savings</small></div></div>
+    <nav class="nav" aria-label="Main" id="nav"></nav>
+    <div class="who" id="who"></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">Workspace / <b id="crumb">Dashboard</b></div>
+      <div class="rolebox">
+        <label for="role">Viewing as</label>
+        <select id="role"><option value="advisor">Financial Advisor</option><option value="manager">Branch Manager</option><option value="admin">System Administrator</option></select>
+        <div class="avatar" id="avatar">FA</div>
+      </div>
+    </header>
+    <main>
+      <div class="banner">Concept prototype of Nora, a note-taking assistant for financial advisors (Coast Capital Savings capstone case study). All clients and figures are fictional. Nora's report draft is written by Claude when connected (in Claude, or with your API key); otherwise it is simulated in the browser.</div>
+      <div class="view" id="view"></div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ---------- Data ---------- */
+const FIELDS=[
+  {k:"info",l:"Meeting information",req:true,short:1},
+  {k:"summary",l:"Conversation summary",req:true},
+  {k:"points",l:"Advisor key points",req:false},
+  {k:"knowledge",l:"Financial knowledge",req:true},
+  {k:"family",l:"Marital status & family",req:true},
+  {k:"income",l:"Employment & income",req:true},
+  {k:"will",l:"Will",req:true,short:1},
+  {k:"insurance",l:"Life insurance",req:true,short:1},
+  {k:"needs",l:"Client needs & goals (as stated)",req:true},
+  {k:"actions",l:"Advisor actions",req:true},
+  {k:"fundfacts",l:"Fund Facts delivered",req:false,short:1},
+  {k:"followup",l:"Follow-up",req:true,short:1},
+  {k:"bm",l:"Summary for Branch Manager",req:false},
+  {k:"capture",l:"Capture method & consent",req:true,short:1}
+];
+const SAMPLE="Annual review with Jordan Ellis. Jordan is married with two young children. Jordan works as a nurse at a local hospital and says household income is stable. Jordan has a basic understanding of investing and is familiar with TFSAs and RRSPs. Main goal is saving for a home down payment, and Jordan also wants to keep building retirement savings. Target is to buy in about 5 years. Risk tolerance discussed: moderate, comfortable with some ups and downs. Fund Facts provided for SEI Growth 100 (PCA427), discussed for the long-term portion of the savings. Action items: advisor to send FHSA information package; client to confirm employer RRSP matching details. Follow-up meeting in 3 weeks.";
+const FUNDS={
+  PCA427:{company:"SEI Investments Canada",name:"SEI Growth 100 Fund",series:"Class S"}
+};
+const SAMPLE_POINTS=["Client prefers email for follow-up","Long-term portion: interested in PCA427","Ask about will and life insurance next meeting"];
+function detectFunds(text){
+  const out=new Set();let m;
+  const a=/\b([A-Z]{3})-?(\d{3,5})\b/g;while((m=a.exec(text)))out.add(m[1]+m[2]);
+  const k=/\b([A-Z]{3})\s(\d{3,5})\b/g;while((m=k.exec(text)))if(FUNDS[m[1]+m[2]])out.add(m[1]+m[2]);
+  const b=/\b([a-zA-Z])[\s.]+([a-zA-Z])[\s.]+([a-zA-Z])[\s.]+(\d{3,5})\b/g;while((m=b.exec(text)))out.add((m[1]+m[2]+m[3]).toUpperCase()+m[4]);
+  return [...out].map(code=>({code,...(FUNDS[code]||{})}));
+}
+const fundLabel=f=>f.name?`${f.name}, ${f.series} (${f.code})`:`${f.code} (fund name to confirm)`;
+const S={
+  role:"advisor",
+  clients:[
+    {id:"CC-0001",name:"Jordan Ellis",advisor:"Veronica Santos",since:"2021",actions:2},
+    {id:"CC-0002",name:"Priya Raman",advisor:"Veronica Santos",since:"2018",actions:0},
+    {id:"CC-0003",name:"Daniel Okafor",advisor:"Veronica Santos",since:"2023",actions:1},
+    {id:"CC-0004",name:"Sofia Lindqvist",advisor:"Veronica Santos",since:"2026",actions:3},
+    {id:"CC-0005",name:"Marcus Chen",advisor:"Veronica Santos",since:"2020",actions:0}
+  ],
+  meetings:[
+    {id:"M-1038",client:"CC-0001",type:"Investment discussion",date:"2026-09-15",capture:"Typed notes",status:"Approved"},
+    {id:"M-1042",client:"CC-0002",type:"Annual review",date:"2026-11-24",capture:"Typed notes",status:"Approved"},
+    {id:"M-1043",client:"CC-0003",type:"RRSP / TFSA planning",date:"2026-11-25",capture:"Transcribed (consent)",status:"Awaiting review"},
+    {id:"M-1044",client:"CC-0004",type:"New client intake",date:"2026-11-26",capture:"Advisor dictation",status:"Draft"},
+    {id:"M-1045",client:"CC-0005",type:"Mortgage pre-review",date:"2026-11-27",capture:"Typed notes",status:"Approved"}
+  ],
+  cur:null, nextId:1046, voice:{consent:false,enrolled:false,progress:0,date:""}
+};
+const ROLES={
+  advisor:{label:"Financial Advisor",init:"VS",who:"<b>Veronica Santos</b>Financial Advisor · Sample branch"},
+  manager:{label:"Branch Manager",init:"BM",who:"<b>Jamie Clarke</b>Branch Manager · Sample branch"},
+  admin:{label:"System Administrator",init:"SA",who:"<b>Sam Patel</b>System Administrator"}
+};
+const NAV={
+  advisor:[["Workspace"],["dashboard","Dashboard"],["clients","Clients"],["meetings","Meetings"],["voice","Voice profile"],["New report"],["new-meeting","Meeting setup","1"],["capture","Capture notes","2"],["draft","Nora's draft","3"],["review","Review & approve","4"],["Insights"],["analytics","Analytics"],["settings","Settings"]],
+  manager:[["Branch"],["dashboard","Dashboard"],["meetings","Meetings"],["analytics","Analytics"],["settings","Settings"]],
+  admin:[["Platform"],["dashboard","Dashboard"],["settings","Settings"]]
+};
+
+/* ---------- Helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pill=s=>`<span class="pill ${s==="Approved"?"p-ok":s==="Awaiting review"?"p-warn":s==="Draft"?"p-info":"p-mute"}">${s}</span>`;
+const fmtD=d=>new Date(d+"T12:00").toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric"});
+const client=id=>S.clients.find(c=>c.id===id)||{name:id,id};
+const stat=(v,l,s="")=>`<div class="panel stat"><div class="v">${v}</div><div class="l">${l}</div>${s?`<div class="s">${s}</div>`:""}</div>`;
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,Math.max(3000,t.length*70))}
+const steps=n=>`<div class="steps">${["1 Setup","2 Capture","3 Draft","4 Approve"].map((s,i)=>`<span class="${i+1<n?"done":i+1===n?"on":""}">${s}</span>`).join("")}</div>`;
+function newCur(cid){
+  const c=client(cid||"CC-0001");
+  return {id:"M-"+S.nextId,clientId:c.id,client:c.name,type:"Annual review",date:"2026-11-30",time:"10:30",location:"Branch meeting",consent:"no",notes:"",bullets:[],funds:[],draft:null,confirmed:{},filed:false};
+}
+function ensureCur(){if(!S.cur)S.cur=newCur()}
+function meetingRows(list,{showClient=true,link=false}={}){
+  return list.map(m=>`<tr><td><b>${esc(m.type)}</b><div class="sub2 mono">${m.id}</div></td>${showClient?`<td>${esc(client(m.client).name)}</td>`:""}<td class="mono">${fmtD(m.date)}</td><td>${esc(m.capture)}</td><td>${pill(m.status)}</td></tr>`).join("");
+}
+
+/* ---------- Views ---------- */
+const V={};
+V.dashboard=()=>{
+  const m=S.meetings,c=s=>m.filter(x=>x.status===s).length;
+  if(S.role==="advisor") return `
+    <div class="head"><div><div class="eyebrow">Financial advisor workspace</div><h1>Welcome back, Veronica Santos</h1></div><a class="btn" href="#new-meeting">+ New meeting</a></div>
+    <p class="lede">Your meetings and documentation status.</p>
+    <div id="setupPanel"></div>
+    <div class="grid g4">${stat(m.length,"Meetings logged")}${stat(c("Approved"),"Reports approved")}${stat(c("Awaiting review"),"Awaiting your review")}${stat(c("Draft"),"Drafts in progress")}</div>
+    <div class="grid g32" style="margin-top:16px">
+      <div class="panel"><div class="row spread" style="margin-bottom:8px"><h2 style="margin:0">Recent meetings</h2><a href="#meetings" class="note">View all →</a></div>
+        <div class="table-wrap"><table><thead><tr><th>Meeting</th><th>Client</th><th>Date</th><th>Capture</th><th>Report</th></tr></thead><tbody>${meetingRows(m.slice().reverse().slice(0,5))}</tbody></table></div></div>
+      <div class="panel"><h2>Quick actions</h2><div class="qa-grid">
+        <a class="qa" href="#new-meeting"><b>Start a meeting</b><span>Set up consent and capture</span></a>
+        <a class="qa" href="#clients"><b>Clients</b><span>Add a client or open a profile</span></a>
+        <a class="qa" href="#draft"><b>Continue a draft</b><span>Confirm flagged fields</span></a>
+        <a class="qa" href="#analytics"><b>Time saved</b><span>Pilot measures</span></a></div></div>
+    </div>`;
+  if(S.role==="manager"){
+    const team=teamData(),A=sum(team,"a"),R=sum(team,"r"),D=sum(team,"d"),T=A+R+D,max=Math.max(...team.map(t=>t.a+t.r+t.d));
+    const attn=[["Ravi Sandhu","M-2210","3 days"],["Ravi Sandhu","M-2214","2 days"],["Hannah Liu","M-2198","1 day"]];
+    m.filter(x=>x.status!=="Approved").forEach(x=>attn.push(["Veronica Santos",x.id,x.status==="Draft"?"Draft":"1 day"]));
+    return `
+    <div class="eyebrow">Branch oversight</div><h1>Documentation status</h1>
+    <p class="lede">Branch-level workflow indicators. Managers see status and the advisor's short summary only, never the full client report.</p>
+    <div class="grid g4">${stat(T,"Meetings documented")}${stat(Math.round(A/T*100)+"%","Reports approved")}${stat(R,"Awaiting advisor review")}${stat("14 min","Avg. time to approve","Illustrative")}</div>
+    <div class="grid g32" style="margin-top:16px">
+      <div class="panel"><h2>Reports by advisor</h2><div class="stack" style="gap:12px">${team.map(t=>{const tot=t.a+t.r+t.d,w=x=>(x/max*100)+"%";return `<div class="bar"><div class="row spread" style="font-size:13.5px;margin-bottom:4px"><span>${t.n}</span><span class="mono">${t.a}/${tot} approved</span></div><div class="track"><i style="width:${w(t.a)};background:var(--ok)"></i><i style="width:${w(t.r)};background:var(--warn)"></i><i style="width:${w(t.d)};background:var(--info)"></i></div></div>`}).join("")}</div>
+        <div class="legend" style="margin-top:14px"><span><b style="background:var(--ok)"></b>Approved</span><span><b style="background:var(--warn)"></b>Awaiting review</span><span><b style="background:var(--info)"></b>Draft</span></div></div>
+      <div class="panel"><h2>Needs attention</h2><div class="table-wrap"><table><thead><tr><th>Advisor</th><th>Meeting</th><th>Waiting</th></tr></thead><tbody>${attn.map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td>${r[2]==="Draft"?pill("Draft"):`<span class="pill p-warn">${r[2]}</span>`}</td></tr>`).join("")}</tbody></table></div></div>
+    </div>
+    ${S.bmNotes&&S.bmNotes.length?`<div class="panel" style="margin-top:16px"><h2>Latest advisor summaries</h2><div class="table-wrap"><table><thead><tr><th>Meeting</th><th>Advisor</th><th>Summary for Branch Manager</th></tr></thead><tbody>${S.bmNotes.map(n=>`<tr><td class="mono">${n.id}</td><td>Veronica Santos</td><td>${esc(n.text)}</td></tr>`).join("")}</tbody></table></div></div>`:""}`;
+  }
+  return `
+    <div class="eyebrow">Platform administration</div><h1>System overview</h1>
+    <p class="lede">Users, roles and technical controls for the prototype configuration.</p>
+    <div class="grid g4">${stat(24,"Registered users")}${stat(3,"Roles","Advisor · Manager · Admin")}${stat("18 of 24","Voice profiles","Opt-in · advisors only")}${stat("Ready","System status","Prototype only")}</div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="panel"><h2>Access by role</h2><div class="table-wrap"><table><thead><tr><th>Role</th><th>Can see</th></tr></thead><tbody>
+        <tr><td>Financial Advisor</td><td>Own clients, full reports, capture and approval, own voice profile</td></tr>
+        <tr><td>Branch Manager</td><td>Status and short summaries for their branch</td></tr>
+        <tr><td>System Administrator</td><td>Users, roles, audit settings. Sees who has a voice profile, never the voiceprint. No client content</td></tr></tbody></table></div></div>
+      <div class="panel"><h2>Audit &amp; security</h2><p class="note" style="margin-top:0">A production version would log every draft, edit and approval, and would need security, privacy, legal and IT review before live use.</p><a class="btn ghost" href="#settings">Open settings</a></div>
+    </div>`;
+};
+function teamData(){const m=S.meetings,c=s=>m.filter(x=>x.status===s).length;return [{n:"Veronica Santos",a:c("Approved"),r:c("Awaiting review"),d:c("Draft")},{n:"Hannah Liu",a:6,r:1,d:0},{n:"Ravi Sandhu",a:3,r:2,d:2},{n:"Emma Tremblay",a:5,r:0,d:1}]}
+const sum=(a,k)=>a.reduce((s,t)=>s+t[k],0);
+const MODES={
+ labelled:{label:"Full conversation · speakers labelled",pill:"p-ok",btn:"Start transcription",short:"Transcribed (consent, labelled)",
+  explain:"The client agreed to recording. Nora transcribes the conversation and labels each line Advisor or Client using your voice profile, then maps stated facts to the report template.",
+  lede:"Client consent recorded. Nora transcribes the conversation and uses your voice profile to label each line Advisor or Client.",
+  record:"Conversation transcribed with client consent. Speakers labelled using the advisor's voice profile."},
+ full:{label:"Full conversation · speakers not labelled",pill:"p-acc",btn:"Start transcription",short:"Transcribed (consent)",
+  explain:"The client agreed to recording. The conversation is transcribed live, then Nora maps stated facts to the report template.",
+  lede:"Client consent recorded. Transcribe the conversation live, or add notes manually. Register your voice to have lines labelled Advisor and Client.",
+  record:"Conversation transcribed with client consent. Speakers not labelled (no voice profile)."},
+ advisor:{label:"Advisor voice only · client speech filtered",pill:"p-info",btn:"Start advisor-only capture",short:"Advisor voice only",
+  explain:"No client recording. Nora listens only for your registered voice and discards client speech as it is heard, so only your words reach the notes.",
+  lede:"No client consent. Nora keeps only your voice, matched to your voice profile, and discards client speech as it is heard. You can also type notes.",
+  record:"No client consent. Advisor voice only: client speech filtered using the advisor's voice profile and not stored."},
+ dictation:{label:"Advisor dictation · nothing recorded in the meeting",pill:"p-mute",btn:"Start dictation",short:"Advisor dictation",
+  explain:"No client conversation will be recorded. After the meeting, dictate your own summary or type notes, and Nora will structure them into the template.",
+  lede:"No consent to record the client. Dictate your own post-meeting summary or type your notes.",
+  record:"No client recording. Advisor-entered or dictated notes."}
+};
+const modeOf=consent=>consent==="yes"?(S.voice.enrolled?"labelled":"full"):(S.voice.enrolled?"advisor":"dictation");
+const DIALOGUE=[["A","Thanks for coming in, Jordan. Let's start with your annual review."],["C","Sure. Not much has changed. I'm still married, and we have two young children."],["A","Are you still at the hospital?"],["C","Yes, I work as a nurse and our household income is stable."],["A","How comfortable do you feel with investing?"],["C","I have a basic understanding, and I'm familiar with TFSAs and RRSPs."],["C","Our main goal is saving for a home down payment in about 5 years, and I want to keep building retirement savings."],["A","Risk tolerance discussed: moderate. Fund Facts provided for SEI Growth 100 (PCA427) for the long-term portion."],["A","Action items: I will send the FHSA information package, and you'll confirm your employer RRSP matching details."],["A","Follow-up meeting in 3 weeks."]];
+
+V.clients=()=>`
+  <div class="head"><div><div class="eyebrow">Relationship management</div><h1>Clients</h1></div><button class="btn" type="button" id="addClientBtn">+ New client</button></div>
+  <p class="lede">Client profiles and meeting history. All records are fictional.</p>
+  <form class="panel stack" id="clientForm" hidden style="margin-bottom:16px" novalidate>
+    <h2 style="margin:0">New client</h2>
+    <div class="grid g2">
+      <div><label for="ncFirst">First name</label><input type="text" id="ncFirst" autocomplete="off"></div>
+      <div><label for="ncLast">Last name</label><input type="text" id="ncLast" autocomplete="off"></div>
+      <div><label for="ncEmail">Email (optional)</label><input type="text" id="ncEmail" placeholder="name@example.com" autocomplete="off"></div>
+      <div><label for="ncPhone">Phone (optional)</label><input type="text" id="ncPhone" placeholder="604-555-0142" autocomplete="off"></div>
+      <div><label for="ncPref">Preferred contact</label><select id="ncPref"><option>Email</option><option>Phone</option><option>In branch</option></select></div>
+      <div><label for="ncSince">Client since (year)</label><input type="text" id="ncSince" inputmode="numeric" value="${new Date().getFullYear()}"></div>
+    </div>
+    <p class="note" id="ncErr" role="alert" style="color:var(--warn);margin:0" hidden></p>
+    <div class="row"><button class="btn" type="submit">Save client</button><button class="btn ghost" type="button" id="ncCancel">Cancel</button></div>
+    <p class="note" style="margin:0">Use fictional details only. A live version would connect to the institution's client records system.</p>
+  </form>
+  <div class="panel row spread" id="sheetStatus" style="margin-bottom:16px"></div>
+  <div class="panel"><label for="q">Search clients</label><input type="search" id="q" placeholder="Name or client reference">
+  <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Client</th><th>Status</th><th>Client since</th><th>Meetings</th><th>Open actions</th><th></th></tr></thead><tbody id="clientRows"></tbody></table></div></div>`;
+function clientRowsHtml(q=""){
+  q=q.toLowerCase();
+  return S.clients.filter(c=>(c.name+c.id).toLowerCase().includes(q)).map(c=>{
+    const n=S.meetings.filter(m=>m.client===c.id).length;
+    return `<tr><td><b>${esc(c.name)}</b><div class="sub2 mono">${c.id}</div></td><td>${statusPill(c.status)}</td><td class="mono">${esc(c.since)}</td><td class="mono">${n}</td><td class="mono">${+c.actions||0}</td><td><a class="btn ghost sm" href="#client-${c.id}">View</a></td></tr>`}).join("")||`<tr><td colspan="6" class="note">No clients match.</td></tr>`;
+}
+function clientView(id){
+  const c=client(id),list=S.meetings.filter(m=>m.client===id).slice().reverse();
+  return `
+  <div class="head"><div><div class="eyebrow">Client profile</div><h1>${esc(c.name)}</h1></div><a class="btn ghost" href="#clients">← All clients</a></div>
+  <div class="panel" style="margin-top:12px"><div class="profile"><div class="bigav">${esc(c.name.split(" ").map(x=>x[0]||"").join("").slice(0,3))}</div><div><b>${esc(c.name)}</b><div class="sub2 mono">${c.id} · Client since ${esc(c.since)} · Advisor ${esc(c.advisor)}</div>${c.email||c.phone?`<div class="sub2">${[c.email,c.phone].filter(Boolean).map(esc).join(" · ")}${c.pref?" · Prefers "+esc(c.pref.toLowerCase()):""}</div>`:""}${c.notes||c.next?`<div class="sub2">${c.next?"Next meeting "+esc(c.next):""}${c.notes&&c.next?" · ":""}${esc(c.notes||"")}</div>`:""}</div></div></div>
+  <div class="grid g4" style="margin-top:16px">${stat(list.length,"Meetings")}${stat(c.actions,"Open actions")}${stat(list[0]?fmtD(list[0].date):"—","Last meeting")}${stat(list.filter(m=>m.status==="Approved").length,"Approved reports")}</div>
+  <div class="grid g32" style="margin-top:16px">
+    <div class="panel"><h2>Meeting history</h2>${list.length?`<div class="timeline">${list.map(m=>`<div class="ev"><b>${esc(m.type)}</b> ${pill(m.status)}<div class="sub2"><span class="mono">${fmtD(m.date)}</span> · ${esc(m.capture)}</div></div>`).join("")}</div>`:`<p class="note">No meetings yet.</p>`}</div>
+    <div class="panel"><h2>Next step</h2><p class="note" style="margin-top:0">Start a new meeting record for this client. Consent is set on the next screen.</p><button class="btn" type="button" id="startForClient" data-id="${c.id}">Start meeting</button></div>
+  </div>`;
+}
+
+V.meetings=()=>{
+  const mgr=S.role!=="advisor";
+  return `<div class="head"><div><div class="eyebrow">Documentation</div><h1>Meetings</h1></div>${mgr?"":`<a class="btn" href="#new-meeting">+ New meeting</a>`}</div>
+  <p class="lede">${mgr?"Status of documented meetings in your branch. Report contents stay with the advisor.":"Every meeting record and its report status."}</p>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>Meeting</th>${mgr?"<th>Advisor</th>":"<th>Client</th>"}<th>Date</th><th>Capture</th><th>Report</th></tr></thead><tbody>
+  ${mgr?S.meetings.slice().reverse().map(m=>`<tr><td><b>${esc(m.type)}</b><div class="sub2 mono">${m.id}</div></td><td>Veronica Santos</td><td class="mono">${fmtD(m.date)}</td><td>${esc(m.capture)}</td><td>${pill(m.status)}</td></tr>`).join(""):meetingRows(S.meetings.slice().reverse())}
+  </tbody></table></div></div>`;
+};
+
+V["new-meeting"]=()=>{ensureCur();const c=S.cur;return `
+  ${steps(1)}<div class="eyebrow">Step 1</div><h1>Meeting setup &amp; recording consent</h1>
+  <p class="lede">Set up the meeting and choose how notes will be captured. Nothing about the client is recorded without consent.</p>
+  <form id="setupForm" class="grid g32">
+    <div class="panel stack">
+      <div class="grid g2">
+        <div><label for="fClient">Client</label><select id="fClient">${S.clients.map(x=>`<option value="${x.id}" ${x.id===c.clientId?"selected":""}>${x.id} · ${esc(x.name)}</option>`).join("")}</select></div>
+        <div><label for="fType">Meeting type</label><select id="fType">${["Annual review","New client intake","RRSP / TFSA planning","Investment discussion","Mortgage pre-review","Follow-up"].map(t=>`<option ${t===c.type?"selected":""}>${t}</option>`).join("")}</select></div>
+        <div><label for="fDate">Date</label><input type="date" id="fDate" value="${c.date}"></div>
+        <div><label for="fLoc">Location</label><select id="fLoc">${["Branch meeting","Telephone","Video call"].map(t=>`<option ${t===c.location?"selected":""}>${t}</option>`).join("")}</select></div>
+      </div>
+      <div><label>Client consent to recording</label>
+        <div class="stack" style="gap:8px">
+          <label class="choice"><input type="radio" name="consent" value="yes" ${c.consent==="yes"?"checked":""}><div><b>Client consents</b><span>${S.voice.enrolled?"The conversation is transcribed and each line is labelled Advisor or Client using your voice profile.":"The conversation is transcribed live with speech-to-text."}</span></div></label>
+          <label class="choice"><input type="radio" name="consent" value="no" ${c.consent!=="yes"?"checked":""}><div><b>No consent / not asked</b><span>${S.voice.enrolled?"Advisor voice only: Nora keeps your voice and discards client speech. You can also dictate afterwards or type.":"Nothing is recorded. The advisor dictates their own notes afterwards or types them."}</span></div></label>
+        </div></div>
+    </div>
+    <div class="stack">
+      <div class="panel"><h2>What happens next</h2><p class="note" id="captureExplain" style="margin:0"></p></div>
+      <div class="callout c-warn">Nora assists with documentation only. It does not give financial advice or make suitability decisions.</div>
+      <button class="btn" type="submit">Continue to capture →</button>
+    </div>
+  </form>`};
+
+V.capture=()=>{ensureCur();const c=S.cur;return `
+  ${steps(2)}<div class="eyebrow">Step 2 · ${c.id} · ${esc(c.client)}</div><h1>Meeting capture</h1>
+  <p class="lede">${MODES[modeOf(c.consent)].lede}</p>
+  <div class="grid g32">
+    <div class="panel stack">
+      <div class="rec" id="rec"><div class="dot"></div><div class="wave" id="wave" aria-hidden="true">${"<i></i>".repeat(40)}</div><span class="timer" id="timer">00:00</span>
+        <button class="btn" type="button" id="recBtn">${MODES[modeOf(c.consent)].btn}</button>
+        <div class="recstate" id="recState">${["labelled","advisor"].includes(modeOf(c.consent))?(VE.available&&VE.profile?"Press start and speak. Real voice matching is on: Nora compares each sentence with your voice profile.":VE.available?"Register your voice first (Voice profile) to turn on real voice matching. Play demo meeting shows the simulated version.":"Press start and speak to dictate. Voice separation is simulated in Claude (Play demo meeting); the downloaded file in Chrome does it for real."):"Press start and speak. Your words appear in the notes as you talk."}</div><div class="recstate"><span class="pill ${MODES[modeOf(c.consent)].pill}">${MODES[modeOf(c.consent)].label}</span> <span class="pill p-warn" id="filterPill" hidden></span></div></div>
+      <div class="capgrid">
+        <div class="capcol"><label for="notes">Transcript &amp; notes</label><textarea id="notes" rows="13" placeholder="Speak, type, or load the sample notes.">${esc(c.notes)}</textarea></div>
+        <div class="capcol"><label for="ptIn">Live key points</label>
+          <div class="ptadd"><input type="text" id="ptIn" placeholder="Type a point, press Enter"><button class="btn sm" type="button" id="ptAdd">Add</button></div>
+          <ul class="points" id="points"></ul>
+          <p class="note" style="margin:0">Points are timestamped while capture runs and go into the report draft.</p></div>
+      </div>
+      <div class="funds" id="fundStrip"></div>
+      <div class="row spread"><div class="row"><button class="btn ghost" type="button" id="sampleBtn">Load sample notes</button>${["labelled","advisor"].includes(modeOf(c.consent))?'<button class="btn ghost" type="button" id="demoBtn">Play demo meeting</button>':""}</div><button class="btn" type="button" id="genBtn">Generate report draft →</button></div>
+    </div>
+    <div class="stack">
+      <div class="panel"><h2>Template fields</h2><ul class="note ulist">${FIELDS.map(f=>`<li>${f.l}${f.req?"":" <span style='opacity:.75'>(optional)</span>"}</li>`).join("")}</ul></div>
+      <div class="callout c-warn">Use only fictional information. The AI organizes what was stated and flags anything not mentioned. Missing information is never inferred.</div>
+    </div>
+  </div>`};
+
+V.draft=()=>{ensureCur();const c=S.cur;
+  if(!c.draft){c.notes=c.notes||SAMPLE.replace("Jordan Ellis",c.client);c.draft=extract(c.notes,c)}
+  return `${steps(3)}<div class="eyebrow">Step 3 · ${c.id} · ${esc(c.client)}</div><h1>Nora's report draft</h1>
+  <p class="lede">Check every field against the meeting. Edit as needed, then confirm each one. Fields the notes didn't cover are flagged.</p>
+  <p style="margin:-8px 0 16px">${c.draftBy==="claude"?'<span class="pill p-ok">Drafted by Claude</span> <span class="note">AI draft from your notes, using only what was said.</span>':'<span class="pill p-mute">Simulated draft</span> <span class="note">Keyword-based draft. '+(STANDALONE?'Add your Claude API key in <a href="#settings">Settings</a> to have Claude write it.':'Claude writes the draft when Nora is opened in Claude.')+'</span>'}</p>
+  <div class="panel" style="margin-bottom:16px"><div class="row spread" style="margin-bottom:8px"><b id="progLabel"></b><span class="note" id="missLabel"></span></div><div class="progress"><span id="progBar" style="width:0"></span></div></div>
+  ${fundPanel(c)}
+  <div class="grid g2">${FIELDS.map(f=>{const x=c.draft[f.k],miss=!x.v.trim();return `
+    <div class="field ${miss&&f.req?"missing":""}">
+      <div class="fh"><label for="d-${f.k}">${f.l}</label>${miss?(f.req?'<span class="pill p-warn">Not mentioned · confirm</span>':'<span class="pill p-mute">Not mentioned</span>'):`<span class="src">${x.src}</span>`}</div>
+      <textarea id="d-${f.k}" data-k="${f.k}" style="min-height:${f.short?"44px":"84px"}" rows="${f.short?1:3}" placeholder="${miss?"Not stated in notes. Add if discussed, or write 'Not discussed'.":""}">${esc(x.v)}</textarea>
+      <label class="confirm"><input type="checkbox" id="k-${f.k}" data-k="${f.k}" ${c.confirmed[f.k]?"checked":""}> Advisor confirmed</label>
+    </div>`}).join("")}</div>
+  <div class="row spread" style="margin-top:18px"><a class="btn ghost" href="#capture">← Back to notes</a><button class="btn" type="button" id="toReview" disabled>Continue to review →</button></div>`};
+
+V.review=()=>{ensureCur();const c=S.cur;
+  if(!c.draft) return `${steps(4)}<h1>Review &amp; approve</h1><p class="lede">There's no draft yet.</p><a class="btn" href="#capture">Capture notes first</a>`;
+  const done=FIELDS.every(f=>c.confirmed[f.k]);
+  return `${steps(4)}<div class="eyebrow">Step 4 · ${c.id}</div><h1>Review &amp; approve</h1>
+  <p class="lede">This is the report as it will be filed. Only the advisor can approve it.</p>
+  <div class="grid g32">
+    <div class="panel"><dl class="report"><dt>Meeting ID</dt><dd class="mono">${c.id}</dd><dt>Client</dt><dd>${esc(c.client)} <span class="sub2 mono">${c.clientId}</span></dd>${FIELDS.map(f=>`<dt>${f.l}</dt><dd>${esc(c.draft[f.k].v)||"<span class='note'>—</span>"}</dd>`).join("")}</dl></div>
+    <div class="stack">
+      ${done?"":`<div class="callout c-warn">Some fields aren't confirmed yet. <a href="#draft">Return to the draft</a> to confirm them.</div>`}
+      <div class="panel stack"><h2 style="margin:0">Advisor attestation</h2>
+        <label class="confirm" style="align-items:flex-start"><input type="checkbox" id="attest" ${!done||c.filed?"disabled":""} ${c.filed?"checked":""}> I have verified every field against the meeting and take responsibility for this report.</label>
+        <button class="btn" type="button" id="approveBtn" disabled>${c.filed?"Approved":"Approve &amp; file report"}</button>
+        <a class="btn ghost" href="#draft">Edit draft</a></div>
+      ${c.filed?`<div class="callout c-ok">Report approved and filed. It appears on your dashboard, in the client's history and, as status only, in the Branch Manager view.</div><button class="btn ghost" type="button" id="another">Start another meeting</button>`:""}
+    </div>
+  </div>`};
+
+V.analytics=()=>{
+  const T=sum(teamData(),"a")+sum(teamData(),"r")+sum(teamData(),"d");
+  const lo=(T*15/60).toFixed(1).replace(/\.0$/,""),hi=(T*30/60).toFixed(1).replace(/\.0$/,"");
+  return `<div class="eyebrow">Business impact</div><h1>Analytics</h1>
+  <p class="lede">Measures to validate during a pilot. The time saving is a hypothesis based on an initial Senior Financial Advisor estimate, not a measured result.</p>
+  <div class="grid g4">${stat(T,"Meetings documented","Demo scenario")}${stat(`${lo}–${hi} h`,"Potential time returned","At 15–30 min per meeting")}${stat(sum(teamData(),"r"),"Drafts awaiting review")}${stat("—","Correction rate","Measured in pilot")}</div>
+  <div class="panel" style="margin-top:16px"><h2>How success will be measured</h2><div class="table-wrap"><table><thead><tr><th>Measure</th><th>How</th><th>Status</th></tr></thead><tbody>
+    <tr><td>Advisor time</td><td>Report preparation time before vs. after using Nora</td><td><span class="pill p-mute">Pilot</span></td></tr>
+    <tr><td>Report completeness</td><td>Required fields completed; items flagged for confirmation</td><td><span class="pill p-acc">In prototype</span></td></tr>
+    <tr><td>Accuracy</td><td>Share of AI-drafted fields the advisor had to correct</td><td><span class="pill p-mute">Pilot</span></td></tr>
+    <tr><td>Workflow visibility</td><td>Meeting and report status in the Branch Manager view</td><td><span class="pill p-acc">In prototype</span></td></tr>
+    <tr><td>User experience</td><td>Advisor feedback on usability and time back for clients</td><td><span class="pill p-mute">Pilot</span></td></tr>
+  </tbody></table></div></div>`;
+};
+
+V.settings=()=>`<div class="eyebrow">Configuration</div><h1>Settings &amp; access</h1>
+  <p class="lede">${STANDALONE?"Connect Claude and your Google Sheet. These settings are saved only in this browser.":"Prototype settings."}</p>
+  ${STANDALONE?`<div class="grid g2" style="margin-bottom:16px">
+    <form class="panel stack" id="cfgClaude" novalidate>
+      <div class="row spread"><h2 style="margin:0">Claude (report drafts)</h2>${CFG.key?'<span class="pill p-ok">Connected</span>':'<span class="pill p-mute">Not connected</span>'}</div>
+      <p class="note" style="margin:0">Paste an API key from console.anthropic.com. It's stored only in this browser and sent only to Anthropic. Don't save a key on a shared computer, and never share this file with a key saved in it.</p>
+      <div><label for="cfgKey">API key</label><input type="password" id="cfgKey" autocomplete="off" placeholder="${CFG.key?"Saved. Paste a new key to replace it":"sk-ant-…"}"></div>
+      <div><label for="cfgModel">Model</label><select id="cfgModel">${[["claude-sonnet-5-5","Claude Sonnet 5.5 (recommended)"],["claude-haiku-5-5","Claude Haiku 5.5 (faster, lower cost)"],["claude-opus-5-5","Claude Opus 5.5 (most capable)"]].map(([v,l])=>`<option value="${v}" ${CFG.model===v?"selected":""}>${l}</option>`).join("")}</select></div>
+      <p class="note" id="cfgClaudeMsg" role="status" style="margin:0"></p>
+      <div class="row"><button class="btn" type="submit">Save and test</button>${CFG.key?'<button class="btn ghost" type="button" id="cfgKeyForget">Forget key</button>':""}</div>
+    </form>
+    <form class="panel stack" id="cfgSheet" novalidate>
+      <div class="row spread"><h2 style="margin:0">Google Sheets (clients)</h2>${SHEET.state==="connected"?'<span class="pill p-ok">Synced</span>':CFG.sheetUrl?'<span class="pill p-warn">Not synced</span>':'<span class="pill p-mute">Not connected</span>'}</div>
+      <p class="note" style="margin:0">Paste the web app URL from your sheet's Apps Script (Deploy → Web app) and the token you set in the script.</p>
+      <div><label for="cfgUrl">Web app URL</label><input type="text" id="cfgUrl" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(CFG.sheetUrl)}"></div>
+      <div><label for="cfgTok">Token</label><input type="password" id="cfgTok" autocomplete="off" placeholder="${CFG.sheetToken?"Saved. Type a new token to replace it":"The TOKEN from the script"}"></div>
+      <p class="note" id="cfgSheetMsg" role="status" style="margin:0"></p>
+      <div class="row"><button class="btn" type="submit">Save and test</button>${CFG.sheetUrl?'<button class="btn ghost" type="button" id="cfgSheetForget">Disconnect</button>':""}</div>
+    </form>
+  </div>`:""}
+  <div class="grid g2">
+    <div class="panel"><h2>Current role</h2><p style="margin:0 0 10px">${ROLES[S.role].label}</p><span class="pill p-acc">Role-based access model</span></div>
+    <div class="panel"><h2>Privacy principles</h2><ul class="note ulist"><li>Recording only with client consent</li><li>Voice profiles are opt-in, encrypted and deletable</li><li>Data minimization and retention policy</li><li>Encryption and access controls</li><li>Audit trail for drafts, edits and approvals</li><li>Mandatory human approval</li></ul></div>
+  </div>
+  <div class="panel" style="margin-top:16px"><h2>Prototype limitations</h2><p class="note" style="margin:0">No secure backend, production sign-in or institutional integration is connected. Speech recognition runs only in the viewer's browser for this demonstration. Voice matching: in Claude it is simulated, because Claude pages can't access raw microphone audio. The downloaded Nora file does basic real voice matching in Chrome or Edge by comparing voice features with the enrolled profile. It is demo-grade: it works best with two clearly different voices, one microphone and a quiet room, and it is not a security control. Browser speech recognition may send audio to the browser's speech service. Report drafts are written by Claude when Nora is opened in Claude or connected with your own API key, and simulated otherwise. With an API key, notes are sent to Anthropic's API. A production version would use a dedicated engine (for example Picovoice Eagle) and need a privacy impact assessment, accuracy testing and policy approval.</p></div>`;
+
+/* ---------- Stand-alone connections (your own Claude API key + Google Apps Script) ---------- */
+const STANDALONE=!window.claude;
+const CFG={key:"",model:"claude-sonnet-5-5",sheetUrl:"",sheetToken:""};
+try{Object.assign(CFG,JSON.parse(localStorage.getItem("nora.cfg")||"{}"))}catch(_){}
+function saveCfg(){try{localStorage.setItem("nora.cfg",JSON.stringify(CFG))}catch(_){}}
+const hasClaude=()=>!!(ASK||(STANDALONE&&CFG.key));
+async function claudeApi(prompt){
+  let r;
+  try{r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":CFG.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify({model:CFG.model||"claude-sonnet-5-5",max_tokens:1500,messages:[{role:"user",content:prompt}]})})}
+  catch(e){throw {code:"network"}}
+  let data={};try{data=await r.json()}catch(_){}
+  if(!r.ok){throw {code:r.status===401||r.status===403?"bad_key":r.status===429||r.status===529?"rate_limited":r.status===404?"bad_model":"api_error",message:data&&data.error&&data.error.message||("HTTP "+r.status)}}
+  return (data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("")}
+function sheetWeb(method,body){const u=CFG.sheetUrl+(CFG.sheetUrl.includes("?")?"&":"?")+"token="+encodeURIComponent(CFG.sheetToken);
+  return fetch(method==="GET"?u:CFG.sheetUrl,method==="GET"?{}:{method:"POST",headers:{"content-type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:CFG.sheetToken},body))})
+    .then(r=>r.json()).then(d=>{if(d&&d.error)throw {code:"web_"+d.error};return d},e=>{throw e&&e.code?e:{code:"web_network"}})}
+
+/* ---------- Google Sheets client sync (owner's connector, or Apps Script in the stand-alone file) ---------- */
+const SHEET={id:"1uu8WOvkdEuAmCj10_sfY8ns_zPelbd54As3BZKGflXY",tab:"Clients",state:"demo",msg:"",count:0};
+SHEET.url="https://docs.google.com/spreadsheets/d/"+SHEET.id+"/edit";
+let MCP=null;
+const statusPill=st=>{st=st||"Active";const cl=st==="Active"?"p-ok":st==="New"?"p-acc":st==="Review due"?"p-warn":"p-mute";return `<span class="pill ${cl}">${esc(st)}</span>`};
+function nextClientId(){let m=0;S.clients.forEach(c=>{const n=parseInt(String(c.id).replace(/\D/g,""),10);if(n>m)m=n});return "CC-"+String(m+1).padStart(4,"0")}
+function sheetErrText(code){return code==="web_unauthorized"?"The Apps Script rejected the token. Check that the token in Nora matches the one in the script.":code==="web_network"?"Couldn't reach your Apps Script web app. Check the URL and that it is deployed with access for Anyone.":code&&String(code).startsWith("web_")?"Your Apps Script returned an error ("+String(code).slice(4)+").":code==="needs_reauth"?"Reconnect Google Sheets in claude.ai Settings → Connectors.":code==="server_not_connected"?"Add Google Sheets in claude.ai Settings → Connectors.":(code==="not_in_manifest"||code==="approval_required"||code==="consent_required")?"Google Sheets access wasn't allowed for this page. Press Try again to allow it.":code==="blocked_by_policy"?"Google Sheets isn't available for this page.":code==="tool_error"?"Google Sheets refused the request. Check that the sheet still exists and that you can edit it.":code==="selection_required"?"Choose which Google Sheets connection to use when Claude asks.":"Couldn't reach Google Sheets."}
+function renderSheetStatus(){const el=$("sheetStatus");if(!el)return;const st=SHEET.state;let left="",right="";
+  if(st==="connected"){left=`<div><b>Synced with Google Sheets</b><div class="note">${SHEET.count} clients loaded from “Nora – Clients”. New clients are added as new rows.</div></div>`;right=`<div class="row"><button class="btn ghost sm" type="button" id="sheetRefresh">Refresh</button><a class="btn ghost sm" href="${SHEET.url}" target="_blank" rel="noopener">Open sheet</a></div>`}
+  else if(st==="loading"){left=`<div><b>Loading clients from Google Sheets…</b><div class="note">${STANDALONE?"Reading your sheet through your Apps Script.":"Claude may ask you to allow Google Sheets the first time."}</div></div>`}
+  else if(st==="error"){left=`<div><b>Google Sheets not synced</b><div class="note">${esc(SHEET.msg)} Showing the demo list.</div></div>`;right=`<button class="btn ghost sm" type="button" id="sheetRefresh">Try again</button>`}
+  else{left=`<div><b>Demo client list</b><div class="note">${STANDALONE?'Clients added here last until you refresh. Connect your Google Sheet in <a href="#settings">Settings</a> to save them.':"Clients added here last until you refresh. Google Sheets sync works when the owner opens Nora signed in to Claude."}</div></div>`}
+  el.innerHTML=left+right;const rb=$("sheetRefresh");rb&&rb.addEventListener("click",()=>loadSheet())}
+function refreshClientViews(){const h=location.hash.slice(1);
+  if(h==="clients"){renderSheetStatus();const q=$("q"),cr=$("clientRows");if(cr)cr.innerHTML=clientRowsHtml(q?q.value:"")}
+  else if(h===""||h==="dashboard"||h.startsWith("client-"))render()}
+function sheetAppend(row){return MCP?MCP.callTool("Google Sheets","append_values",{spreadsheetId:SHEET.id,range:SHEET.tab+"!A1",values:[row]},{cache:false}):sheetWeb("POST",{row})}
+function loadSheet(){const web=!MCP&&STANDALONE&&CFG.sheetUrl&&CFG.sheetToken;if(!MCP&&!web)return;SHEET.state="loading";refreshClientViews();
+  (MCP?MCP.callTool("Google Sheets","get_values",{spreadsheetId:SHEET.id,range:SHEET.tab+"!A1:N1000"},{cache:false}):sheetWeb("GET").then(d=>({payload:d}))).then(r=>{
+    let p=r&&r.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p={}}}
+    const vals=(p&&(p.values||(p.content&&p.content.values)))||[];
+    const head=(vals[0]||[]).map(h=>String(h).trim().toLowerCase());
+    const g=(row,n)=>{const i=head.indexOf(n);return i<0?"":String(row[i]??"").trim()};
+    const list=vals.slice(1).map(row=>{const id=g(row,"client id").replace(/[^A-Za-z0-9_-]/g,"");const first=g(row,"first name"),last=g(row,"last name");if(!id||!(first||last))return null;
+      return {id,first,last,name:(first+" "+last).trim(),email:g(row,"email"),phone:g(row,"phone"),pref:g(row,"preferred contact"),since:g(row,"client since"),advisor:g(row,"advisor")||"Veronica Santos",status:g(row,"status")||"Active",last:g(row,"last meeting"),next:g(row,"next meeting"),actions:parseInt(g(row,"open actions"),10)||0,notes:g(row,"notes")}}).filter(Boolean);
+    if(list.length)S.clients=list;SHEET.count=S.clients.length;SHEET.state="connected";
+  }).catch(e=>{SHEET.state="error";SHEET.msg=sheetErrText(e&&e.code)}).finally(refreshClientViews)}
+try{if(window.claude&&window.claude.use)window.claude.use("mcp").then(m=>{if(m){MCP=m;loadSheet()}}).catch(()=>{})}catch(_){}
+if(STANDALONE&&CFG.sheetUrl&&CFG.sheetToken)setTimeout(loadSheet,0);
+
+/* ---------- Real voice engine: works in the downloaded file in Chrome/Edge (Claude pages get no raw audio) ---------- */
+const VE={available:!window.claude&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!!(window.AudioContext||window.webkitAudioContext),profile:null,stream:null,ctx:null,an:null,timer:null,live:false,enroll:[],cur:[],win:[],dec:[],floor:0.004,lastFinal:0};
+function veMel(sr,n,nb,lo,hi){const m=f=>1127*Math.log(1+f/700),im=x=>700*(Math.exp(x/1127)-1),ml=m(lo),mh=m(hi),pts=[];for(let i=0;i<nb+2;i++)pts.push(im(ml+(mh-ml)*i/(nb+1)));const bin=f=>f*n/sr,bank=[];
+  for(let b=1;b<=nb;b++){const l=bin(pts[b-1]),c=bin(pts[b]),r=bin(pts[b+1]),f=[];for(let k=Math.floor(l);k<=Math.ceil(r);k++){const w=k<c?(k-l)/(c-l):(r-k)/(r-c);if(w>0)f.push([k,w])}bank.push(f)}return bank}
+function veDct(x,n){const N=x.length,o=[];for(let k=0;k<n;k++){let s=0;for(let i=0;i<N;i++)s+=x[i]*Math.cos(Math.PI*k*(i+0.5)/N);o.push(s)}return o}
+function vePitch(b,sr){const minL=Math.floor(sr/400),maxL=Math.floor(sr/70),N=1024;let e=0;for(let i=0;i<N;i++)e+=b[i]*b[i];if(e<1e-6)return 0;let best=0,bl=0;
+  for(let l=minL;l<=maxL;l++){let s=0;for(let i=0;i<N;i++)s+=b[i]*b[i+l];if(s>best){best=s;bl=l}}return best/e>0.35?sr/bl:0}
+function veOpen(){if(VE.an)return Promise.resolve();
+  return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>{
+    VE.stream=st;VE.ctx=new (window.AudioContext||window.webkitAudioContext)();const src=VE.ctx.createMediaStreamSource(st);
+    VE.an=VE.ctx.createAnalyser();VE.an.fftSize=2048;VE.an.smoothingTimeConstant=0;src.connect(VE.an);
+    VE.fb=new Float32Array(VE.an.frequencyBinCount);VE.tb=new Float32Array(VE.an.fftSize);VE.mel=veMel(VE.ctx.sampleRate,VE.an.fftSize,26,80,5000);VE.floor=0.004})}
+function veClose(){clearInterval(VE.timer);VE.timer=null;VE.live=false;if(VE.stream)VE.stream.getTracks().forEach(t=>t.stop());if(VE.ctx)VE.ctx.close().catch(()=>{});VE.stream=VE.ctx=VE.an=null}
+function veFrame(){const an=VE.an;an.getFloatTimeDomainData(VE.tb);let s=0;for(let i=0;i<VE.tb.length;i++)s+=VE.tb[i]*VE.tb[i];const rms=Math.sqrt(s/VE.tb.length);
+  const voiced=rms>Math.max(0.012,VE.floor*2.5);if(!voiced){VE.floor=VE.floor*0.95+rms*0.05;return {rms,voiced}}
+  an.getFloatFrequencyData(VE.fb);const e=VE.mel.map(f=>{let a=0;for(const [k,w] of f)a+=Math.pow(10,VE.fb[k]/10)*w;return Math.log(a+1e-10)});
+  return {rms,voiced,c:veDct(e,13).slice(1),p:vePitch(VE.tb,VE.ctx.sampleRate)}}
+function veDist(pr,win){const D=pr.mu.length,m=Array(D).fill(0);win.forEach(f=>f.c.forEach((x,j)=>m[j]+=x/win.length));let z=0;for(let j=0;j<D;j++)z+=((m[j]-pr.mu[j])/pr.sd[j])**2;let d=Math.sqrt(z/D);
+  const ps=win.map(f=>f.p).filter(x=>x>0).sort((a,b)=>a-b);if(pr.p0&&ps.length)d+=1.5*Math.abs(Math.log(ps[ps.length>>1]/pr.p0));return d}
+function veBuild(fr){const D=fr[0].c.length,mu=Array(D).fill(0),sd=Array(D).fill(0);fr.forEach(f=>f.c.forEach((x,j)=>mu[j]+=x/fr.length));fr.forEach(f=>f.c.forEach((x,j)=>sd[j]+=(x-mu[j])**2/fr.length));
+  for(let j=0;j<D;j++)sd[j]=Math.max(Math.sqrt(sd[j]),0.3);const ps=fr.map(f=>f.p).filter(x=>x>0).sort((a,b)=>a-b);
+  const pr={mu,sd,p0:ps.length?ps[ps.length>>1]:0,thr:1};const ds=[];for(let i=0;i+12<=fr.length;i+=6)ds.push(veDist(pr,fr.slice(i,i+12)));
+  const m=ds.reduce((a,b)=>a+b,0)/Math.max(1,ds.length),sdv=Math.sqrt(ds.reduce((a,b)=>a+(b-m)**2,0)/Math.max(1,ds.length));pr.thr=Math.max(m+3*sdv,m*1.5,0.4);return pr}
+function veLive(vm){VE.win=[];VE.dec=[];VE.lastFinal=performance.now();VE.live=true;clearInterval(VE.timer);
+  VE.timer=setInterval(()=>{if(!VE.an)return;const f=veFrame();if(!f.voiced)return;VE.win.push(f);
+    if(VE.win.length>=12){const adv=veDist(VE.profile,VE.win)<=VE.profile.thr;VE.dec.push({t:performance.now(),adv});if(VE.dec.length>400)VE.dec.splice(0,200);VE.win=[];
+      const st=$("recState");if(st)st.textContent=adv?"Now speaking: you (captured)":vm==="advisor"?"Now speaking: someone else (not captured)":"Now speaking: client"}},40)}
+function veWho(){const now=performance.now(),ds=VE.dec.filter(d=>d.t>VE.lastFinal-300);VE.lastFinal=now;let a=0,o=0;ds.forEach(d=>d.adv?a++:o++);
+  if(a+o===0&&VE.win.length>=4)(veDist(VE.profile,VE.win)<=VE.profile.thr)?a++:o++;return a+o===0?"unknown":a>=o?"advisor":"other"}
+try{const pr=JSON.parse(localStorage.getItem("nora.voiceprofile")||"null");if(VE.available&&pr&&Array.isArray(pr.mu)){VE.profile=pr;Object.assign(S.voice,{enrolled:true,real:true,consent:true,progress:3,date:"earlier on this device"})}}catch(_){}
+function realPhrase(){const v=S.voice,btn=$("vRec"),st=$("vState");
+  if(vTimer){finishReal();return}
+  btn.disabled=true;st.textContent="Opening your microphone…";
+  veOpen().then(()=>{VE.cur=[];VE.t0=performance.now();btn.disabled=false;btn.textContent="Done";$("vRecBox").classList.add("live");st.textContent="Recording your voice… read the phrase at your own pace, then press Done.";
+    vTimer=setInterval(()=>{if(!VE.an)return;const f=veFrame();const h=Math.min(26,4+f.rms*260);document.querySelectorAll("#vWave i").forEach(b=>b.style.height=(4+(h-4)*(0.4+Math.random()*0.6))+"px");
+      if(f.voiced)VE.cur.push(f);if(performance.now()-VE.t0>30000)finishReal()},40)})
+  .catch(e=>{btn.disabled=false;st.textContent="Couldn't open the microphone ("+(e&&e.name||"error")+"). Allow it in your browser, then try again."})}
+function finishReal(){const v=S.voice;clearInterval(vTimer);vTimer=null;veClose();
+  if(VE.cur.length<25){render();const st=$("vState");if(st)st.textContent="I couldn't hear enough of your voice. Speak a little closer to the microphone and read the whole phrase.";return}
+  VE.enroll=VE.enroll.concat(VE.cur);v.progress++;
+  if(v.progress>=3){VE.profile=veBuild(VE.enroll);VE.enroll=[];Object.assign(v,{enrolled:true,real:true,date:new Date().toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric"})});
+    try{localStorage.setItem("nora.voiceprofile",JSON.stringify(VE.profile))}catch(_){}toast("Voice profile built from your real voice");render();return}
+  render();toast("Phrase "+v.progress+" of 3 saved")}
+function veForget(){VE.profile=null;VE.enroll=[];try{localStorage.removeItem("nora.voiceprofile")}catch(_){}}
+
+/* ---------- Voice profile (enrollment: real in the downloaded file, simulated in Claude) ---------- */
+const PHRASES=["Good morning, thanks for coming in to review your plan today.","Let's look at your savings goals and the timeline that works for you.","I'll send you a summary and the next steps after our meeting."];
+let vTimer=null;
+V.voice=()=>{const v=S.voice;return `
+  <div class="eyebrow">Your account</div><h1>Voice profile</h1>
+  <p class="lede">Register your voice once so Nora can tell you apart from your clients. With client consent, Nora labels who said what. Without consent, Nora keeps only your voice.</p>
+  <div class="grid g32">
+    <div class="panel stack">${v.enrolled?`
+      <div class="callout c-ok"><b>Voice profile active.</b> ${v.real?"Built from your real voice and stored only in this browser (numbers, no audio).":"Simulated profile for the demo."} Registered ${esc(v.date)}.</div>
+      <p class="note" style="margin:0">Nora now offers labelled transcripts when a client consents, and advisor-only capture when they don't.</p>
+      <div class="row"><button class="btn ghost" type="button" id="vRedo">Re-record</button><button class="btn ghost" type="button" id="vDelete">Delete voice profile</button></div>`:`
+      <label class="confirm" style="align-items:flex-start"><input type="checkbox" id="vConsent" ${v.consent?"checked":""}> I consent to Nora creating a voiceprint of my voice, used only to separate my speech from clients' during meeting capture. I can delete it at any time.</label>
+      <div><div class="row spread" style="margin-bottom:6px"><b>Phrase ${Math.min(v.progress+1,3)} of 3</b><span class="note">${Math.round(v.progress/3*100)}% complete</span></div><div class="progress"><span style="width:${v.progress/3*100}%"></span></div></div>
+      <div class="panel" style="background:var(--sunk);border:0"><div class="note">Read aloud:</div><p style="font-size:19px;margin:6px 0 0;font-family:var(--f-display)">“${PHRASES[Math.min(v.progress,2)]}”</p></div>
+      <p class="note" style="margin:0">${VE.available?"Real voice capture: your microphone records each phrase and Nora builds a voice signature in this browser. No audio is saved.":"In Claude this step is simulated, because Claude pages can't access raw microphone audio. Open the downloaded Nora file in Chrome or Edge for real voice matching."}</p>
+      <div class="rec" id="vRecBox"><div class="dot"></div><div class="wave" id="vWave" aria-hidden="true">${"<i></i>".repeat(40)}</div><button class="btn" type="button" id="vRec" ${v.consent?"":"disabled"}>Record phrase</button><div class="recstate" id="vState">${v.consent?"Press record, read the phrase in your normal voice, then press Done.":"Give consent above to start."}</div></div>`}
+    </div>
+    <div class="stack">
+      <div class="panel"><h2>How Nora uses it</h2><ul class="note ulist"><li><b>Client consents:</b> transcript labelled Advisor and Client</li><li><b>No client consent:</b> only your voice is kept; client speech is discarded as it is heard</li><li>Stored encrypted and used only for meeting capture</li><li>Optional: typing and dictation always work without a profile</li></ul></div>
+      <div class="callout c-warn">A voiceprint is sensitive biometric information. A live version would need express employee consent, a privacy impact assessment and accuracy testing. Advisor-only capture is best effort, so every report still needs advisor approval.</div>
+    </div>
+  </div>`};
+function wireVoice(){
+  const v=S.voice,del=$("vDelete");
+  if(del){
+    del.addEventListener("click",()=>{veForget();Object.assign(v,{enrolled:false,real:false,progress:0,consent:false,date:""});toast("Voice profile deleted");render()});
+    $("vRedo").addEventListener("click",()=>{veForget();Object.assign(v,{enrolled:false,real:false,progress:0});render()});
+    return}
+  const cb=$("vConsent"),btn=$("vRec");
+  cb.addEventListener("change",()=>{v.consent=cb.checked;btn.disabled=!cb.checked;$("vState").textContent=cb.checked?"Press record, read the phrase in your normal voice, then press Done.":"Give consent above to start."});
+  let t=0;const MAXT=120;
+  const finish=()=>{clearInterval(vTimer);vTimer=null;
+    if(t<6){$("vRecBox").classList.remove("live");btn.textContent="Record phrase";document.querySelectorAll("#vWave i").forEach(b=>b.style.height="4px");$("vState").textContent="That was too short. Press record and read the whole phrase.";return}
+    v.progress++;
+    if(v.progress>=3){v.enrolled=true;v.date=new Date().toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric"});toast("Voice profile registered");render();return}
+    render();toast("Phrase "+v.progress+" of 3 saved")};
+  btn.addEventListener("click",()=>{
+    if(VE.available){realPhrase();return}
+    if(vTimer){finish();return}
+    t=0;btn.textContent="Done";$("vRecBox").classList.add("live");
+    $("vState").textContent="Recording… read the phrase at your own pace, then press Done.";
+    vTimer=setInterval(()=>{
+      document.querySelectorAll("#vWave i").forEach(b=>b.style.height=(4+Math.random()*22)+"px");
+      t++;if(t%4===0)$("vState").textContent="Recording… read the phrase at your own pace, then press Done. Stops on its own in "+Math.ceil((MAXT-t)/4)+" s.";
+      if(t>=MAXT)finish()},250)});
+}
+
+function wireSettings(){
+  const fc=$("cfgClaude"),fs=$("cfgSheet"),cm=$("cfgClaudeMsg"),sm=$("cfgSheetMsg");
+  fc.addEventListener("submit",e=>{e.preventDefault();const k=$("cfgKey").value.trim(),m=$("cfgModel").value;
+    if(!k&&!CFG.key){cm.textContent="Paste your API key first.";return}
+    if(k&&!/^sk-ant-/.test(k)){cm.textContent="That doesn't look like an Anthropic API key. Keys start with sk-ant-.";return}
+    const prev={key:CFG.key,model:CFG.model};if(k)CFG.key=k;CFG.model=m;cm.textContent="Testing…";
+    claudeApi('Reply with only the word "ready".').then(()=>{saveCfg();toast("Claude connected");render()})
+      .catch(err=>{Object.assign(CFG,prev);const c=err&&err.code;cm.textContent=c==="bad_key"?"Anthropic rejected that key.":c==="bad_model"?"That model isn't available for this key. Pick another.":c==="network"?"Couldn't reach Anthropic. Check your connection.":c==="rate_limited"?"Anthropic is busy. Try again in a minute.":"Test failed: "+(err&&err.message||"unknown error")+"."})});
+  const kf=$("cfgKeyForget");kf&&kf.addEventListener("click",()=>{CFG.key="";saveCfg();toast("Key removed from this browser");render()});
+  fs.addEventListener("submit",e=>{e.preventDefault();const u=$("cfgUrl").value.trim(),t=$("cfgTok").value.trim();
+    if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){sm.textContent="Paste the web app URL that starts with https://script.google.com/.";return}
+    if(!t&&!CFG.sheetToken){sm.textContent="Type the token from the script.";return}
+    const prev={sheetUrl:CFG.sheetUrl,sheetToken:CFG.sheetToken};CFG.sheetUrl=u;if(t)CFG.sheetToken=t;sm.textContent="Testing…";
+    sheetWeb("GET").then(d=>{if(!d||!Array.isArray(d.values))throw {code:"web_bad_response"};saveCfg();toast("Google Sheet connected");loadSheet();render()})
+      .catch(err=>{Object.assign(CFG,prev);sm.textContent=sheetErrText(err&&err.code)})});
+  const sf=$("cfgSheetForget");sf&&sf.addEventListener("click",()=>{CFG.sheetUrl="";CFG.sheetToken="";saveCfg();SHEET.state="demo";toast("Sheet disconnected");render()});
+}
+
+/* ---------- Claude drafting (sample capability) ---------- */
+let ASK=null;
+try{if(window.claude&&window.claude.use)window.claude.use("sample").then(s=>{ASK=s}).catch(()=>{})}catch(_){}
+const AI_KEYS={summary:"Conversation summary: 1 to 3 sentences on what the meeting covered",knowledge:"The client's financial knowledge or investing experience, as stated",family:"Marital status and family, as stated",income:"Employment and income, as stated",will:"Whether the client has a will, as stated",insurance:"Life insurance, as stated",needs:"The client's needs and goals as the client stated them, including timeline and risk tolerance if mentioned",actions:"Actions the advisor or the client committed to",fundfacts:"Fund Facts documents provided, with fund names or codes",followup:"Follow-up meeting or next contact, as stated",bm:"One or two neutral sentences for the Branch Manager: meeting type, that it was completed, and whether follow-up actions exist. No personal client details."};
+async function aiDraft(notes,c){
+  const base=extract(notes,c);
+  const pts=(c.bullets||[]).map(b=>"- "+b.text).join("\n");
+  const prompt=`You are Nora, a documentation assistant for a financial advisor at a Canadian credit union. Turn the meeting notes below into a structured report draft.
+Rules:
+- Use ONLY information explicitly stated in the notes or key points. Never infer, guess or add facts.
+- If a field is not mentioned, return an empty string for it.
+- Do not give financial advice, recommendations or suitability opinions.
+- Write in plain, professional third person ("The client...", "The advisor..."). Keep each field under 60 words.
+- Lines may begin with "Advisor:" or "Client:"; use them to attribute statements.
+Meeting: ${c.type}, ${c.date}, ${c.location}. Client: ${c.client}.
+Return ONLY a JSON object with exactly these keys, each a string:
+${Object.entries(AI_KEYS).map(([k,d])=>`"${k}": ${d}`).join("\n")}
+
+Meeting notes:
+"""
+${notes||"(none)"}
+"""
+Advisor key points:
+${pts||"(none)"}`;
+  let out;
+  const parse=tx=>{tx=String(tx||"").replace(/^\s*```(?:json)?\s*|\s*```\s*$/g,"");const a=tx.indexOf("{"),z=tx.lastIndexOf("}");return JSON.parse(a>=0&&z>a?tx.slice(a,z+1):tx)};
+  if(!ASK){try{out=parse(await claudeApi(prompt))}catch(e){throw e&&e.code?e:{code:"bad_output"}}}
+  const viaText=async()=>{const r=await ASK(prompt,{modelTier:"default"});const tx=String(r&&r.text||"").replace(/^\s*```(?:json)?\s*|\s*```\s*$/g,"");const a=tx.indexOf("{"),z=tx.lastIndexOf("}");return JSON.parse(a>=0&&z>a?tx.slice(a,z+1):tx)};
+  if(!out){if(typeof ASK.json==="function"){try{out=await ASK.json(prompt,{modelTier:"default"})}catch(e){if(e&&e.code)throw e;out=await viaText()}}else out=await viaText()}
+  if(!out||typeof out!=="object")throw {code:"bad_output"};
+  Object.keys(AI_KEYS).forEach(k=>{if(typeof out[k]==="string")base[k]={v:out[k].trim(),src:"Drafted by Claude"}});
+  if(c.funds&&c.funds.length&&!c.funds.some(f=>base.summary.v.includes(f.code)))base.summary.v+=(base.summary.v?" ":"")+"Funds referenced: "+c.funds.map(fundLabel).join("; ")+".";
+  return base;
+}
+
+/* ---------- Extraction (simulated AI: only stated information) ---------- */
+function extract(notes,c){
+  notes=(notes||"").replace(/(^|\n)\s*(Advisor|Client|Speaker [12]):\s*/g,"$1 ");
+  const pts=(c.bullets||[]).map(b=>b.text.trim()).filter(Boolean);
+  const text=[notes,...pts.map(p=>/[.!?]$/.test(p)?p:p+".")].filter(Boolean).join(" ");
+  const funds=detectFunds(text);c.funds=funds;
+  const sents=text.split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
+  const pick=re=>sents.filter(s=>re.test(s)).join(" ");
+  const d={},N=(v,src="From notes")=>({v,src});
+  d.info=N(`${c.type} · ${fmtD(c.date)} · ${c.location}`,"From meeting setup");
+  d.summary=N(sents.slice(0,1).concat(sents.filter(s=>/\b(goal|saving for|wants to)\b/i.test(s)).slice(0,1)).join(" "));
+  if(funds.length)d.summary.v+=(d.summary.v?" ":"")+"Funds referenced: "+funds.map(fundLabel).join("; ")+".";
+  d.points=N(pts.map(p=>"• "+p).join("\n"),"From live key points");
+  d.knowledge=N(pick(/\b(understanding|familiar|knowledge|experience with|new to investing)\b/i));
+  d.family=N(pick(/\b(married|single|divorced|widowed|partner|spouse|children|kids|dependents)\b/i));
+  d.income=N(pick(/\b(works|employed|income|salary|retired|self-employed)\b/i));
+  d.will=N(pick(/\b(a will|the will|wills|estate plan|power of attorney)\b/i));
+  d.insurance=N(pick(/\b(life insurance|insurance|coverage)\b/i));
+  d.needs=N(pick(/\b(goal|saving for|wants to|years|months|risk tolerance)\b/i));
+  d.actions=N(pick(/\b(action items?|to send|will send|to confirm|next steps?)\b/i).replace(/^Action items?:\s*/i,""));
+  d.fundfacts=N(pick(/\bfund facts?\b/i));
+  if(funds.length&&!d.fundfacts.v)d.fundfacts.v="Funds discussed: "+funds.map(fundLabel).join("; ")+". Fund Facts delivery not stated.";
+  const fu=text.match(/follow[- ]?up[^.]*\./i);d.followup=N(fu?fu[0]:"");
+  d.bm=N(d.info.v&&sents[0]?`${c.type} completed. ${d.actions.v?"Follow-up actions recorded.":"No actions recorded."}`:"","Drafted from report");
+  d.capture=N(MODES[modeOf(c.consent)].record,"From meeting setup");
+  return d;
+}
+
+/* ---------- Capture: real speech recognition with sample fallback ---------- */
+let rec=null,sim=null,clock=null,secs=0,got=false;
+function setLive(on,msg){
+  const r=$("rec");if(!r)return;r.classList.toggle("live",on);
+  $("recBtn").textContent=on?"Stop":MODES[modeOf(S.cur.consent)].btn;
+  if(msg)$("recState").textContent=msg;
+  if(!on)document.querySelectorAll("#wave i").forEach(b=>b.style.height="4px");
+}
+function stopCapture(msg){
+  veClose();
+  if(dictOn&&DICT){dictOn=false;DICT.stop().catch(()=>{})}
+  if(rec){rec.onend=null;rec.onerror=null;try{rec.stop()}catch(e){}rec=null}
+  clearInterval(sim);sim=null;clearInterval(clock);clock=null;
+  if($("notes"))S.cur.notes=$("notes").value;
+  setLive(false,msg||"Capture stopped. Review the text, then generate the draft.");
+}
+function startClock(){let ticks=0;secs=0;$("timer").textContent="00:00";clock=setInterval(()=>{
+  document.querySelectorAll("#wave i").forEach(b=>b.style.height=(4+Math.random()*22)+"px");
+  if(++ticks%4)return;secs++;const t=$("timer");if(t)t.textContent=String(Math.floor(secs/60)).padStart(2,"0")+":"+String(secs%60).padStart(2,"0")},250)}
+function startSim(note){
+  const ta=$("notes");const words=SAMPLE.replace("Jordan Ellis",S.cur.client).split(" ");let w=0;
+  if(ta.value&&!/\s$/.test(ta.value))ta.value+=" ";
+  setLive(true,note||"Playing sample dictation (simulated microphone).");
+  if(!clock)startClock();
+  sim=setInterval(()=>{if(w<words.length){ta.value+=(w?" ":"")+words[w++];ta.scrollTop=ta.scrollHeight;renderFunds()}else stopCapture("Sample dictation finished. Review the text, then generate the draft.")},110);
+}
+function startDialogue(vm){
+  const ta=$("notes"),fp=$("filterPill"),first=S.cur.client.split(" ")[0];
+  const lines=DIALOGUE.map(([sp,t])=>[sp,t.replace(/Jordan/g,first)]);
+  let li=0,wi=0,words=null,discarded=0;
+  if(ta.value&&!/\n$/.test(ta.value))ta.value+="\n";
+  setLive(true,vm==="advisor"?"Listening for your voice only. Client speech is discarded as it is heard.":"Transcribing. Each line is labelled using your voice profile.");
+  if(!clock)startClock();
+  sim=setInterval(()=>{
+    if(li>=lines.length){stopCapture(vm==="advisor"?`Capture finished. ${discarded} client segment${discarded===1?" was":"s were"} discarded and never stored.`:"Transcription finished. Review the labelled transcript, then generate the draft.");return}
+    const [sp,t]=lines[li];
+    if(vm==="advisor"&&sp==="C"){
+      if(!words){words=t.split(" ");$("recState").textContent="Client speaking. Not captured."}
+      if(++wi>=words.length){discarded++;fp.hidden=false;fp.textContent=discarded+" client segment"+(discarded>1?"s":"")+" discarded";li++;wi=0;words=null;$("recState").textContent="Listening for your voice only."}
+      return}
+    if(!words){words=t.split(" ");if(vm==="labelled")ta.value+=(sp==="A"?"Advisor: ":"Client: ");if(vm==="advisor")$("recState").textContent="Your voice: capturing."}
+    ta.value+=(wi?" ":"")+words[wi++];ta.scrollTop=ta.scrollHeight;renderFunds();
+    if(wi>=words.length){ta.value+="\n";li++;wi=0;words=null}
+  },90);
+}
+let micState="idle",micTest=false,dictLoaded=false,setupHidden=false,micDetail=window.claude?"Waiting for Claude dictation to load.":"This copy is not running inside Claude, so the browser microphone is used.";
+try{if(localStorage.getItem("nora.mic")==="ready")micState="ready";setupHidden=localStorage.getItem("nora.setupHidden")==="1"}catch(_){}
+function micReady(){if(micState!=="ready"){micState="ready";try{localStorage.setItem("nora.mic","ready")}catch(_){}renderSetup()}}
+function allowMic(){
+  if(DICT){micState="asking";micTest=true;renderSetup();
+    DICT.start().then(()=>{micReady();toast("Microphone ready");return DICT.stop()}).catch(e=>{const c=e&&e.code;micDetail="Claude dictation answered: "+(c||"unknown")+(e&&e.message?" ("+e.message+")":"");
+      micState=c==="not_granted"?"blocked":c==="unavailable"?"unavailable":"idle";renderSetup();
+      if(c==="dismissed")toast("No answer given. Press Allow microphone to try again.")}).finally(()=>{micTest=false});
+    return}
+  if(!dictLoaded&&window.claude){toast("Nora is still loading. Try again in a moment.");return}
+  if(window.claude){micState="unavailable";renderSetup();return}
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){micState="asking";renderSetup();
+    navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{st.getTracks().forEach(t=>t.stop());micReady();toast("Microphone ready")})
+      .catch(e=>{micDetail="Browser microphone error: "+(e&&e.name||"unknown");micState=e&&(e.name==="NotAllowedError"||e.name==="SecurityError")?"blocked":"unavailable";renderSetup()});
+    return}
+  micState="unavailable";renderSetup();
+}
+function renderSetup(){const el=$("setupPanel");if(!el||S.role!=="advisor")return;
+  const done=micState==="ready"&&SHEET.state==="connected"&&S.voice.enrolled&&hasClaude();
+  if(setupHidden){el.innerHTML=`<div class="note" style="margin:-8px 0 16px">Setup checklist hidden. <a href="#" id="setupShow">Show it</a></div>`;
+    $("setupShow").addEventListener("click",e=>{e.preventDefault();setupHidden=false;try{localStorage.removeItem("nora.setupHidden")}catch(_){}renderSetup()});return}
+  const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+  const mic={ready:pill("p-ok","Ready"),asking:pill("p-info","Waiting for your answer…"),blocked:pill("p-warn","Blocked"),unavailable:pill("p-mute","Not available here"),idle:pill("p-mute","Not set up")}[micState];
+  const micNote={ready:"Nora can turn your speech into meeting notes.",asking:"Answer the question from Claude or your browser to allow the microphone.",blocked:"The microphone was declined. Turn dictation back on in this page's Permissions menu or your browser's site settings, then try again.",unavailable:"Live dictation needs Chrome or Edge, signed in to Claude. You can still type your notes.",idle:"Lets Nora turn your speech into meeting notes. "+(STANDALONE?"Your browser asks once.":"Claude and your browser ask once.")}[micState];
+  const micShown=micNote+(micState==="blocked"||micState==="unavailable"?` <span style="opacity:.8">Details: ${esc(micDetail)}</span>`:"");
+  const sh=SHEET.state==="connected"?pill("p-ok","Synced"):SHEET.state==="loading"?pill("p-info","Connecting…"):SHEET.state==="error"?pill("p-warn","Not synced"):pill("p-mute","Demo list");
+  const shNote=SHEET.state==="connected"?`${SHEET.count} clients from your “Nora – Clients” sheet.`:SHEET.state==="error"?esc(SHEET.msg):MCP?"Loads and saves clients in your “Nora – Clients” sheet.":"Available to the owner when signed in to Claude. Others see the demo list.";
+  const row=(n,t,note,st,act)=>`<div class="row spread" style="border-top:1px solid var(--line);padding-top:12px"><div style="flex:1;min-width:220px"><b>${n}. ${t}</b><div class="note">${note}</div></div><div class="row">${st}${act||""}</div></div>`;
+  el.innerHTML=`<div class="panel stack" style="margin-bottom:16px;border-color:var(--accent)">
+    <div class="row spread"><div><h2 style="margin:0">${done?"Nora is ready":"Set up Nora"}</h2><div class="note">${done?"Everything is connected. You can hide this checklist.":"Do this once before your first meeting. Each step takes a few seconds."}</div></div><button class="btn ghost sm" type="button" id="setupHide">Hide</button></div>
+    ${row(1,"Microphone",micShown,mic,micState==="ready"||micState==="unavailable"?"":`<button class="btn sm" type="button" id="setupMic" ${micState==="asking"?"disabled":""}>Allow microphone</button>`)}
+    ${row(2,"Google Sheets",STANDALONE&&!CFG.sheetUrl?"Connect your “Nora – Clients” sheet with the Apps Script so clients are saved.":shNote,sh,(MCP||(STANDALONE&&CFG.sheetUrl))&&SHEET.state!=="connected"&&SHEET.state!=="loading"?`<button class="btn sm" type="button" id="setupSheet">Retry</button>`:STANDALONE&&!CFG.sheetUrl?'<a class="btn ghost sm" href="#settings">Connect</a>':"")}
+    ${row(STANDALONE?3:3,"Claude drafts",hasClaude()?(ASK?"Claude writes your report drafts.":"Using your API key ("+esc(CFG.model)+")."):STANDALONE?"Add your Claude API key so Claude writes the report drafts.":"Claude writes drafts when you allow it on your first draft.",hasClaude()?pill("p-ok","Connected"):pill("p-mute","Not connected"),STANDALONE&&!CFG.key?'<a class="btn ghost sm" href="#settings">Connect</a>':"")}
+    ${row(4,"Voice profile",S.voice.enrolled?"Registered. Nora can tell you apart from clients.":"Optional. Lets Nora label speakers or keep only your voice.",S.voice.enrolled?pill("p-ok","Registered"):pill("p-mute","Not set up"),S.voice.enrolled?"":`<a class="btn ghost sm" href="#voice">Set up</a>`)}
+  </div>`;
+  $("setupHide").addEventListener("click",()=>{setupHidden=true;try{localStorage.setItem("nora.setupHidden","1")}catch(_){}renderSetup()});
+  const mb=$("setupMic");mb&&mb.addEventListener("click",allowMic);
+  const sb=$("setupSheet");sb&&sb.addEventListener("click",()=>loadSheet());
+}
+let DICT=null,dictOn=false,dBase="";
+try{if(window.claude&&window.claude.use)window.claude.use("dictation").then(d=>{dictLoaded=true;if(!d){micDetail="Claude did not offer dictation in this view. It works in Chrome or Edge on a computer, or in the main window of the Claude desktop app, signed in as the page owner.";renderSetup();return}DICT=d;micDetail="Claude dictation is available.";renderSetup();
+  d.onPartial(({text})=>{if(micTest)return;const ta=$("notes");if(!ta||!dictOn)return;ta.value=dBase+(text?(dBase&&!/\s$/.test(dBase)?" ":"")+text:"");ta.scrollTop=ta.scrollHeight});
+  d.onFinal(({text})=>{if(micTest)return;let t=text||"";if(!dBase.trim())t=t.replace(/^\s+/,"");dBase+=t;const ta=$("notes");if(ta){ta.value=dBase;ta.scrollTop=ta.scrollHeight;renderFunds()}if(S.cur)S.cur.notes=dBase});
+  d.onState(({state,reason})=>{if(state==="listening")micReady();if(micTest)return;if(!$("rec"))return;
+    if(state==="listening"){setLive(true,"Listening… speak clearly. Use only fictional information.");if(!clock)startClock()}
+    else if(state==="idle"){const was=dictOn;dictOn=false;clearInterval(clock);clock=null;
+      if(was&&reason&&reason!=="stopped")setLive(false,reason==="viewer_stopped"?"Dictation stopped. Review the text, then generate the draft.":reason==="time_limit"?"Dictation reached its 60-minute limit.":reason==="hidden"?"Dictation paused because the page was hidden. Press start to continue.":"Dictation stopped. You can keep typing your notes.")}});
+}).catch(()=>{})}catch(_){}
+function noMic(msg){msg=msg||"Live dictation isn't available in this view. Type your notes, or use the sample buttons below.";setLive(false,msg);toast(msg)}
+function startCapture(){
+  const vm=modeOf(S.cur.consent),ta=$("notes");
+  const note=vm==="labelled"?" Speaker labels come from the simulated voice engine (Play demo meeting).":vm==="advisor"?" Voice filtering is simulated in this prototype, so dictate only your own notes.":"";
+  if(!DICT&&window.claude&&!dictLoaded){toast("Dictation is still loading. Try again in a moment.");return}
+  if(DICT){
+    dBase=ta.value;dictOn=true;
+    DICT.start().catch(e=>{dictOn=false;const c=e&&e.code;clearInterval(clock);clock=null;
+      if(c==="not_granted")micState="blocked";noMic(c==="not_granted"?"Microphone permission was declined. Type your notes instead, or allow dictation in this page's Permissions menu.":c==="dismissed"?"Dictation wasn't started. Press the button again to allow it.":c==="rate_limited"?"Dictation is busy right now. Try again in a moment.":c==="stopped"?"Dictation stopped.":"Live dictation isn't available here ("+(c||"unknown")+"). Type your notes, or use the sample buttons below.")});
+    setLive(true,"Starting the microphone…"+note);
+    return}
+  if(window.claude){noMic("Claude's dictation isn't available in this window, and the browser blocks the microphone inside Claude. "+micDetail);return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){noMic("This browser has no speech recognition. Open the page in Chrome or Edge, or type your notes.");return}
+  const useVE=VE.available&&!!VE.profile&&(vm==="advisor"||vm==="labelled");
+  const note2=useVE?(vm==="advisor"?" Real voice matching is on: only your voice is kept.":" Real voice matching is on: lines are labelled Advisor or Client."):note;
+  let kept=ta.value&&!/\s$/.test(ta.value)?ta.value+" ":ta.value,discarded=0;got=false;const fp=$("filterPill");
+  try{
+    rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang="en-CA";
+    rec.onresult=e=>{got=true;let int="";
+      for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i],t=r[0].transcript.trim();if(!t)continue;
+        if(!r.isFinal){int+=t+" ";continue}
+        if(!useVE){kept+=t+" ";continue}
+        const who=veWho();
+        if(vm==="advisor"){if(who==="advisor")kept+=t+" ";else{discarded++;if(fp){fp.hidden=false;fp.textContent=discarded+" client segment"+(discarded>1?"s":"")+" discarded"}}}
+        else kept+=(kept&&!/\n$/.test(kept)?"\n":"")+(who==="advisor"?"Advisor: ":who==="other"?"Client: ":"Speaker: ")+t+"\n"}
+      ta.value=kept+(useVE&&vm==="advisor"?"":int);ta.scrollTop=ta.scrollHeight;renderFunds()};
+    rec.onerror=e=>{if(e.error==="no-speech")return;const r=rec;rec=null;try{r.stop()}catch(_){}clearInterval(clock);clock=null;veClose();S.cur.notes=ta.value;
+      noMic(e.error==="not-allowed"||e.error==="service-not-allowed"?"The microphone is blocked here. Allow it in your browser, or type your notes.":"Speech recognition stopped ("+e.error+"). Type your notes or try again.")};
+    rec.onend=()=>{if(rec){try{rec.start()}catch(_){}}};
+    rec.start();setLive(true,"Listening… speak clearly. Use only fictional information."+note2);startClock();
+    if(useVE)veOpen().then(()=>{if(rec)veLive(vm)}).catch(()=>setLive(true,"Listening, but voice matching couldn't open the microphone, so everything heard is transcribed."));
+  }catch(e){rec=null;noMic()}
+}
+
+/* ---------- Key points & fund codes ---------- */
+function renderPoints(){const u=$("points");if(!u)return;u.innerHTML=S.cur.bullets.map((b,i)=>`<li>${b.ts?`<span class="ts">${b.ts}</span>`:""}<span class="tx">${esc(b.text)}</span><button type="button" data-i="${i}" aria-label="Remove point">×</button></li>`).join("")}
+function renderFunds(){const s=$("fundStrip");if(!s)return;const f=detectFunds([$("notes").value,...S.cur.bullets.map(b=>b.text)].join(" "));
+  s.innerHTML=f.length?`<span class="note">Fund codes detected:</span>${f.map(x=>`<span class="fchip">${esc(fundLabel(x))}</span>`).join("")}`:`<span class="note">FundSERV codes (for example PCA427) are detected automatically and added to the summary.</span>`}
+function fundPanel(c){const f=c.funds||[];if(!f.length)return "";
+  const v=x=>x?esc(x):'<span class="pill p-warn">Verify in PeerCompare</span>';
+  return `<div class="panel" style="margin-bottom:16px"><div class="row spread" style="margin-bottom:8px"><h2 style="margin:0">Funds referenced</h2><span class="note">Product fields modeled on InvestorCOM PeerCompare</span></div>
+  <div class="table-wrap"><table><thead><tr><th>FundSERV code</th><th>Fund company</th><th>Fund name</th><th>Series</th><th>Category</th><th>Risk rating</th><th>MER</th></tr></thead><tbody>
+  ${f.map(x=>`<tr><td class="mono">${x.code}</td><td>${v(x.company)}</td><td>${v(x.name)}</td><td>${v(x.series)}</td><td>${v(x.category)}</td><td>${v(x.risk)}</td><td>${v(x.mer)}</td></tr>`).join("")}
+  </tbody></table></div><p class="note" style="margin:10px 0 0">The prototype uses a small local lookup table. A live version would pull these fields from the institution's product data. Nora records what was discussed; it does not compare or recommend products.</p></div>`}
+
+/* ---------- Draft progress ---------- */
+function updateProg(){
+  const c=S.cur,n=FIELDS.length,k=FIELDS.filter(f=>c.confirmed[f.k]).length,miss=FIELDS.filter(f=>f.req&&!c.draft[f.k].v.trim()).length;
+  $("progLabel").textContent=`${k} of ${n} fields confirmed`;
+  $("missLabel").textContent=miss?`${miss} required field${miss>1?"s":""} not mentioned in notes`:"All required fields have content";
+  $("progBar").style.width=(k/n*100)+"%";$("toReview").disabled=k<n;
+}
+
+/* ---------- Wiring after render ---------- */
+function wire(v){
+  if(v==="settings"&&STANDALONE)wireSettings();
+  if(v==="dashboard")renderSetup();
+  if(v==="voice")wireVoice();
+  if(v==="clients"){$("clientRows").innerHTML=clientRowsHtml();$("q").addEventListener("input",e=>$("clientRows").innerHTML=clientRowsHtml(e.target.value));
+    renderSheetStatus();
+    const f=$("clientForm"),ab=$("addClientBtn"),err=$("ncErr");
+    ab.addEventListener("click",()=>{f.hidden=false;ab.hidden=true;$("ncFirst").focus()});
+    $("ncCancel").addEventListener("click",()=>{f.hidden=true;ab.hidden=false;f.reset();err.hidden=true});
+    f.querySelectorAll("input").forEach(i=>i.addEventListener("input",()=>err.hidden=true));
+    f.addEventListener("submit",e=>{e.preventDefault();
+      const first=$("ncFirst").value.trim(),last=$("ncLast").value.trim(),email=$("ncEmail").value.trim(),since=$("ncSince").value.trim(),yr=new Date().getFullYear();
+      const bad=m=>{err.textContent=m;err.hidden=false};
+      if(!first||!last)return bad("Enter the client's first and last name.");
+      if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return bad("Enter a valid email address, or leave it empty.");
+      if(!/^(19|20)\d{2}$/.test(since)||+since>yr)return bad("Enter the year they became a client, for example "+yr+".");
+      if(S.clients.some(c=>c.name.toLowerCase()===(first+" "+last).toLowerCase()))return bad("A client with this name already exists.");
+      const id=nextClientId(),c={id,first,last,name:first+" "+last,advisor:"Veronica Santos",since,actions:0,email,phone:$("ncPhone").value.trim(),pref:$("ncPref").value,status:"New",notes:""};
+      if(SHEET.state!=="connected"){S.clients.push(c);toast("Client added (this session only)");location.hash="client-"+id;return}
+      const sb=f.querySelector("button[type=submit]");sb.disabled=true;sb.textContent="Saving to Google Sheets…";
+      sheetAppend([id,first,last,email,c.phone,c.pref,since,c.advisor,"New","","",0,"","Added in Nora "+new Date().toLocaleDateString("en-CA")])
+        .then(()=>{S.clients.push(c);SHEET.count=S.clients.length;toast("Client saved to Google Sheets");location.hash="client-"+id})
+        .catch(e=>{sb.disabled=false;sb.textContent="Save client";const code=e&&e.code;
+          if(code==="server_unavailable"||code==="upstream_error"||code==="cancelled"||code==="web_network"){bad("Google Sheets didn't confirm the save. It may have been added, so the list is reloading to check.");loadSheet();return}
+          bad(sheetErrText(code)+" The client wasn't added.")});
+    });
+  }
+  if(v.startsWith("client-")){const b=$("startForClient");b&&b.addEventListener("click",()=>{S.cur=newCur(b.dataset.id);location.hash="new-meeting"})}
+  if(v==="new-meeting"){
+    const ex=()=>{const m=modeOf(document.querySelector('input[name=consent]:checked').value);$("captureExplain").innerHTML=`<span class="pill ${MODES[m].pill}">${MODES[m].label}</span><br><br>${MODES[m].explain}${S.voice.enrolled?"":' <a href="#voice">Register your voice</a> to unlock labelled transcripts and advisor-only capture.'}`};
+    document.querySelectorAll('input[name=consent]').forEach(r=>r.addEventListener("change",ex));ex();
+    $("setupForm").addEventListener("submit",e=>{e.preventDefault();const c=S.cur,cl=client($("fClient").value);
+      if(c.clientId!==cl.id||c.filed){Object.assign(c,newCur(cl.id))}
+      Object.assign(c,{clientId:cl.id,client:cl.name,type:$("fType").value,date:$("fDate").value||"2026-11-30",location:$("fLoc").value,consent:document.querySelector('input[name=consent]:checked').value,draft:null,confirmed:{}});
+      location.hash="capture"});
+  }
+  if(v==="capture"){
+    $("recBtn").addEventListener("click",()=>{(rec||sim||dictOn)?stopCapture():startCapture()});
+    {const db=$("demoBtn");db&&db.addEventListener("click",()=>{if(rec||sim||dictOn)stopCapture();startDialogue(modeOf(S.cur.consent))})}
+    $("notes").addEventListener("input",e=>{S.cur.notes=e.target.value;renderFunds()});
+    const addPt=()=>{const i=$("ptIn"),t=i.value.trim();if(!t)return;S.cur.bullets.push({text:t,ts:(rec||sim)?$("timer").textContent:""});i.value="";renderPoints();renderFunds();i.focus()};
+    $("ptAdd").addEventListener("click",addPt);
+    $("ptIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addPt()}});
+    $("points").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;S.cur.bullets.splice(+b.dataset.i,1);renderPoints();renderFunds()});
+    renderPoints();renderFunds();
+    $("sampleBtn").addEventListener("click",()=>{if(rec||sim)stopCapture();$("notes").value=SAMPLE.replace("Jordan Ellis",S.cur.client);S.cur.notes=$("notes").value;if(!S.cur.bullets.length)S.cur.bullets=SAMPLE_POINTS.map(t=>({text:t,ts:""}));renderPoints();renderFunds()});
+    $("genBtn").addEventListener("click",()=>{if(rec||sim||dictOn)stopCapture();const t=$("notes").value.trim();if(!t&&!S.cur.bullets.length){toast("Add notes or key points first, or load the sample");return}
+      S.cur.notes=t;S.cur.confirmed={};
+      const go=(d,by,msg)=>{S.cur.draft=d;S.cur.draftBy=by;location.hash="draft";toast(msg)};
+      if(!hasClaude()){go(extract(t,S.cur),"sim","Draft generated. Verify every field.");return}
+      const b=$("genBtn");b.disabled=true;b.textContent="Nora is drafting with Claude…";
+      aiDraft(t,S.cur).then(d=>go(d,"claude","Claude drafted the report. Verify every field.")).catch(e=>{const c=e&&e.code;if(c==="not_granted")ASK=null;
+        go(extract(t,S.cur),"sim",c==="bad_key"?"Your Claude API key was rejected, so Nora used the simulated draft. Check it in Settings.":c==="bad_model"?"That Claude model isn't available for your key, so Nora used the simulated draft. Pick another in Settings.":c==="network"?"Couldn't reach Claude, so Nora used the simulated draft. Check your internet connection.":c==="not_granted"?"Claude wasn't allowed, so Nora used the simulated draft.":c==="rate_limited"?"Claude is busy, so Nora used the simulated draft. Try again in a minute.":"Claude couldn't draft this time, so Nora used the simulated draft.")});
+    });
+  }
+  if(v==="draft"){
+    const c=S.cur;
+    document.querySelectorAll("#view textarea[data-k]").forEach(t=>t.addEventListener("input",e=>{c.draft[t.dataset.k].v=e.target.value;updateProg()}));
+    document.querySelectorAll("#view input[type=checkbox][data-k]").forEach(b=>b.addEventListener("change",e=>{const f=FIELDS.find(x=>x.k===b.dataset.k);
+      if(b.checked&&f.req&&!c.draft[f.k].v.trim()){b.checked=false;toast(`Fill in "${f.l}" before confirming`);return}c.confirmed[f.k]=b.checked;updateProg()}));
+    $("toReview").addEventListener("click",()=>location.hash="review");updateProg();
+  }
+  if(v==="review"&&S.cur&&S.cur.draft){
+    const a=$("attest"),b=$("approveBtn"),c=S.cur;
+    a.addEventListener("change",()=>b.disabled=!a.checked);
+    b.addEventListener("click",()=>{if(c.filed)return;c.filed=true;S.nextId++;
+      S.meetings.push({id:c.id,client:c.clientId,type:c.type,date:c.date,capture:MODES[modeOf(c.consent)].short,status:"Approved"});
+      if(c.draft.bm.v.trim())(S.bmNotes=S.bmNotes||[]).unshift({id:c.id,text:c.draft.bm.v});
+      toast("Report approved and filed");render()});
+    const an=$("another");an&&an.addEventListener("click",()=>{S.cur=null;location.hash="new-meeting"});
+  }
+}
+
+/* ---------- Router ---------- */
+function allowed(v){const list=NAV[S.role].filter(x=>x.length>1).map(x=>x[0]);return list.includes(v)||(S.role==="advisor"&&v.startsWith("client-"))}
+function render(){
+  veClose();
+  if(dictOn)stopCapture();
+  clearInterval(vTimer);vTimer=null;
+  if(rec||sim)stopCapture();
+  let v=location.hash.slice(1);if(!(V[v]||v.startsWith("client-"))||!allowed(v))v="dashboard";
+  $("nav").innerHTML=NAV[S.role].map(x=>x.length===1?`<div class="grp">${x[0]}</div>`:`<a href="#${x[0]}" class="${x[0]===v||(v.startsWith("client-")&&x[0]==="clients")?"on":""}"><span class="n">${x[2]||"·"}</span>${x[1]}</a>`).join("");
+  $("who").innerHTML=ROLES[S.role].who;$("avatar").textContent=ROLES[S.role].init;
+  const label=v.startsWith("client-")?"Client profile":(NAV[S.role].find(x=>x[0]===v)||[0,"Dashboard"])[1];
+  $("crumb").textContent=label;
+  $("view").innerHTML=v.startsWith("client-")?clientView(v.slice(7)):V[v]();
+  wire(v);window.scrollTo(0,0);
+}
+$("role").addEventListener("change",e=>{S.role=e.target.value;if(location.hash&&location.hash!=="#dashboard")location.hash="dashboard";else render();toast("Viewing as "+ROLES[S.role].label)});
+window.addEventListener("hashchange",render);render();
+{const sp=$("splash");if(sp){const hide=()=>sp.classList.add("gone");sp.addEventListener("click",hide);sp.addEventListener("animationend",e=>{if(e.animationName==="splashOut")hide()})}}
+</script>
+
+</html>
+
+</body></html>
